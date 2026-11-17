@@ -12,8 +12,8 @@
 | Phase | Weight | Status |
 |-------|-------:|--------|
 | Phase 1: Design | 30% | Submitted |
-| Phase 2: Implementation (physical DW + ETL) | 40% | Complete and validated: 28 DQ checks, 27 pass, 1 warning, 0 fail |
-| Phase 3: Analytics & BI | 30% | Not started; `project_reporting` is empty |
+| Phase 2: Implementation (physical DW + ETL) | 40% | Complete and validated: 30 DQ checks, 30 pass, 0 warning, 0 fail |
+| Phase 3: Analytics & BI | 30% | Reporting views built in `project_reporting`; charts and dashboards pending |
 
 Phase 2 is solid. The gaps below are small, but two of them (sampling and missing performance baselines) directly weaken Phase 3 if left alone.
 
@@ -31,7 +31,7 @@ Phase 2 is solid. The gaps below are small, but two of them (sampling and missin
 | G4 | `09_data_quality_checks.sql` is numbered first but runs last | Medium | Low |
 | G5 | Python ETL lives under `Phase1/`, not `Phase2/` | Medium | Low |
 | G6 | Hardcoded CSV path in `05_staging_loads.sql` | Medium | Low |
-| G7 | `UNK-UNK` route and 16,448 Unknown-member facts can pollute rankings | Medium | Low |
+| G7 | `UNK-UNK` route and 102,821 Unknown-member facts can pollute rankings | Medium | Low |
 | G8 | Medallion naming not stated (Lab 13 expects Bronze/Silver/Gold) | Medium | Low |
 | G9 | Hierarchies needed for ROLLUP/DAX not verified | Medium | Low |
 | G10 | No revenue or customer measure (fares dropped) | Medium | Decision |
@@ -139,7 +139,7 @@ variable was tested first but psql 18 does not substitute variables inside
 
 ### G7. Unknown members in analytics
 
-**What.** 16,448 facts reference the `-1` Unknown member. `UNK-UNK` (261 T-100 rows, 14.8M passengers) is not a real route.
+**What.** 102,821 facts reference the `-1` Unknown member. `UNK-UNK` (261 T-100 rows, 14.8M passengers) is not a real route.
 
 **Why.** Without filtering, `UNK-UNK` tops every route-demand ranking and Unknown airports distort geography.
 
@@ -440,7 +440,7 @@ Every number in the report must be traceable to a query or a dashboard visual.
 1. Problem and business questions
 2. Architecture (medallion mapping from G8, with the sample diagram's layers)
 3. Dimensional model (constellation: 4 facts, 8 dimensions)
-4. ETL and data quality results (28 checks, quarantine, audit)
+4. ETL and data quality results (30 checks, quarantine, audit)
 5. OLAP (ROLLUP/CUBE screenshot)
 6. Performance results (before/after chart from B4)
 7. Dashboard pages 1 to 3

@@ -61,7 +61,7 @@ DWBI-Project/
     ├── 06_dimension_loads.sql          # clean staging -> dimensions
     ├── 07_fact_loads.sql               # clean staging -> facts (25% sample — D1)
     ├── 08_performance_baseline.sql     # plain copy of fact_flight for indexing tests
-    ├── 09_data_quality_checks.sql      # 28 checks -> project_staging.dq_check_result
+    ├── 09_data_quality_checks.sql      # 30 checks -> project_staging.dq_check_result
     ├── 99_reset_database.sql           # drops the three schemas (destructive)
     └── DATA_*_REPORT.md / Data_*_Report.pdf   # cleaning and DQ reports
 ```
@@ -162,7 +162,7 @@ The Phase 1 physical model (`schema.dbml`, `Schema.pdf`) uses schema **`dw`**, w
 ## 8. Current status and next steps
 
 - Phase 1 (design, 30%): **complete** — documents and data pack present.
-- Phase 2 (implementation, 40%): **gap closure in progress** — all schemas, staging, dimensions, facts, ETL, DQ checks and reports are in the repo. Decisions D1–D4 are settled: the two flight-based facts now use a deterministic **25% sample** (`raw_id % 4 = 0` → 2,932,587 flight and 2,912,318 aircraft-route rows, live verified), weather is converted to local time in ETL with the `dim_date` boundary enforced, scripts are renumbered for a clean run order, and the KPI mapping is team-defined. Target DQ result: 28/28 pass, 0 warnings. See `New Files/Phase2_Gaps_Checklist.md` and `SUBMISSION_REPORT.md`.
+- Phase 2 (implementation, 40%): **gap closure in progress** — all schemas, staging, dimensions, facts, ETL, DQ checks and reports are in the repo. Decisions D1–D4 are settled: the two flight-based facts now use a deterministic **25% sample** (`raw_id % 4 = 0` → 2,932,587 flight and 2,912,318 aircraft-route rows, live verified), weather is converted to local time in ETL with the `dim_date` boundary enforced, scripts are renumbered for a clean run order, and the KPI mapping is team-defined. Final DQ result: 30/30 pass, 0 warnings, 0 failures; 2,880,977 sampled flights carry a departure delay. See `New Files/Phase2_Gaps_Checklist.md` and `SUBMISSION_REPORT.md`.
 - Phase 3 (analytics & BI, 30%): not started — OLAP queries, reporting views, indexing report, dashboards and business insights.
 
 Suggested next work: build `project_reporting` views for the 10 business questions (especially the high-demand / low-reliability cross-fact join), then the analytical and OLAP SQL, indexing report and Power BI dashboards. `reference.md` maps each Phase 3 deliverable to the Phase 2 input it builds on.

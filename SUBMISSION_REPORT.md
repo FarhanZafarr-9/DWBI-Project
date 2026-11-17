@@ -44,7 +44,7 @@ Generated: 2026-11-17 23:51:50
 summary produced before the BTS flag-parsing fix. BTS exports these flags as
 `0.00` / `1.00`, so the original string comparison reported zero for every month.
 The corrected load casts to numeric first and recovers **206,801 cancelled flights**
-in the full source; the earlier 1-in-25 validation run found **8,229** of them in the sampled fact. The 25% sample will scale this figure — report the refreshed count after reload.
+in the full source; the final 25% sample holds **51,610** of them in `fact_flight`.
 The warehouse figures are the authoritative ones — see §6 and §7.
 
 ## 3. Route demand by year (T-100, CLASS = F)
@@ -111,13 +111,13 @@ The warehouse figures are the authoritative ones — see §6 and §7.
 | DW | fact_airport_weather | 171,047 |
 | DW | fact_aircraft_route (25% sample) | 2,912,318 |
 
-**Data quality (target after D1/D2):** 28 automated checks; 28 pass, 0 warnings. The
-reconciliation check now compares against the expected 25% sample and is logged as INFO.
-The cancelled-flight delay
-anomaly found in the first run was resolved by nulling delay measures for
-cancelled flights in the fact load. All 19 referential integrity checks returned
-0 orphan rows; 16,448 facts use the `-1` Unknown member (INFO). The sampled flight
-fact covers all 20 published months, so the monthly trend no longer stops at June.
+**Data quality (final run):** 30 automated checks; 30 pass, 0 warnings, 0 failures.
+Flight and distance reconciliation both match the expected 25% sample and are logged
+as INFO/PASS. The cancelled-flight delay anomaly was resolved: 2,880,977 sampled
+flights carry a departure delay and all 51,610 cancelled flights keep `NULL` delay
+measures. All 19 referential integrity checks returned 0 orphan rows; 102,821 facts
+use the `-1` Unknown member (INFO). The sampled flight fact covers all 20 published
+months, so the monthly trend no longer stops at June.
 
 Detailed reports: `Phase2/DATA_CLEANING_REPORT.md` and
 `Phase2/DATA_QUALITY_REPORT.md`.

@@ -4,7 +4,7 @@
 **Source:** `New Files/Phase2_Gaps_and_Phase3_Plan.md` (G1–G10) + additional gaps found in project review (X1–X6)
 **Last updated:** 2026-11-27
 
-> **Overall definition of done:** a fresh database loads by running scripts in plain numeric order; DQ shows 28/28 pass or an explicitly documented INFO instead of a warning; no absolute paths remain in tracked scripts; reporting views exclude Unknown members; YoY compares Jan–Aug only; and every Phase 3 deliverable still answers the core question — *which factors drive delays, and what does that cost?*
+> **Overall definition of done:** a fresh database loads by running scripts in plain numeric order; DQ shows 30/30 pass with INFO rows documented rather than warnings; no absolute paths remain in tracked scripts; reporting views exclude Unknown members; YoY compares Jan–Aug only; and every Phase 3 deliverable still answers the core question — *which factors drive delays, and what does that cost?*
 
 ## Status key
 
@@ -80,7 +80,9 @@ FROM project_staging.dq_check_result
 ORDER BY passed, check_name;
 ```
 
-28/28 pass, or the sample note is a documented INFO row rather than a warning.
+**Final run: 30/30 pass, 0 WARN, 0 FAIL.** Flight reconciliation 2,932,587 vs
+2,932,587 (INFO), distance reconciliation 2,480,795,409 vs 2,480,795,409 (PASS),
+active flights missing `dep_delay` = 0, and unknown-member usage = 102,821 (INFO).
 
 ---
 
@@ -219,7 +221,8 @@ The row exists in the dimension but appears in no Top-N result.
 - [x] `vw_weather_delay` joins on airport + local date + scheduled departure hour and is restricted to **2025-01-01 → 2025-08-27**.
 - [x] Weather YoY is stated as impossible in the view header and in the report limitations; no such chart is produced.
 
-**Closes:** BR3, Q7. **Acceptance:** view returns rows with non-null join keys; one scatter/box chart can be produced from it.
+**Closes:** BR3, Q7. **Live verification:** `vw_weather_delay` returns 123,355 rows with
+0 bad keys (null airport/date/hour); one scatter/box chart can be produced from it.
 
 ---
 
@@ -227,16 +230,18 @@ The row exists in the dimension but appears in no Top-N result.
 
 - [x] `vw_delay_cause_share` gives five cause percentages by season from the delay-minute denominator.
 - [x] Cancelled and diverted rows are excluded from both numerator and denominator; the denominator is stated in the view comment.
-- [ ] Verify the source anomaly has not returned:
+- [x] Verified the source anomaly has not returned:
 
   ```sql
   SELECT COUNT(*) AS bad_cancelled
   FROM project_dw.fact_flight
   WHERE is_cancelled
     AND (dep_delay_min IS NOT NULL OR arr_delay_min IS NOT NULL);
+  -- 0
   ```
 
-**Closes:** BR2, Q4. **Acceptance:** result above is `0`; five cause shares sum to 100% per season.
+**Closes:** BR2, Q4. **Live verification:** result above is `0`; five cause shares sum
+to 100.00 / 100.00 / 100.00 / 99.99% per season (rounding in Winter).
 
 ---
 

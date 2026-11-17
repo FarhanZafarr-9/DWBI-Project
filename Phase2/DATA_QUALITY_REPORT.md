@@ -4,7 +4,7 @@
 **Script:** `Phase2/09_data_quality_checks.sql`
 **Results table:** `project_staging.dq_check_result`
 **Status:** See section 6 for the executed results.
-**Update note:** section 6 records the earlier 1-in-25 validation run. Decision D1 raised the sample to 25% (`raw_id % 4 = 0`) and the reconciliation check now compares against that expected sample as INFO rather than WARN. Live reload confirmed 2,932,587 flight rows, 2,912,318 aircraft-route rows and 171,047 weather rows; refresh the DQ result table by re-running `09_data_quality_checks.sql`.
+**Update note:** section 6 records the final 25% load (`raw_id % 4 = 0`), refreshed after the full `05 → 09` re-run. It confirms 2,932,587 flight rows, 2,912,318 aircraft-route rows, 171,047 weather rows and 30/30 passing DQ checks. The earlier 1-in-25 figures are retained only as history.
 
 ---
 
@@ -103,22 +103,22 @@ ORDER BY passed, check_name;
 
 ## 6. Executed results
 
-Executed on the isolated validation cluster against the completed Phase 2 load.
-**28 checks ran: 27 passed, 1 warning, 0 failures.** The `severity` column is the
+Executed on the isolated validation cluster after the final `05 → 09` reload.
+**30 checks ran: 30 passed, 0 warnings, 0 failures.** The `severity` column is the
 impact *if* a check fails; the `passed` column is the outcome.
 
-The cancelled-flight delay anomaly found in the first run was resolved: the fact
-load now sets all delay measures to `NULL` when `is_cancelled` is true, so no
-cancelled flight carries delay minutes.
+The cancelled-flight delay anomaly is resolved: 2,880,977 of 2,932,587 sampled
+flights carry a departure delay, and all 51,610 cancelled flights keep `NULL`
+delay measures.
 
 | Check | Severity | Observed | Expected | Passed |
 |---|---|---:|---:|:---:|
 | dim_date volume | FAIL | 731 | 100 | PASS |
 | dim_airport volume | FAIL | 2,036 | 100 | PASS |
-| fact_flight volume | FAIL | 469,214 | 10,000 | PASS |
+| fact_flight volume | FAIL | 2,932,587 | 10,000 | PASS |
 | fact_route_demand volume | FAIL | 232,281 | 10,000 | PASS |
-| fact_airport_weather volume | FAIL | 171,225 | 10,000 | PASS |
-| fact_aircraft_route volume | FAIL | 99,950 | 10,000 | PASS |
+| fact_airport_weather volume | FAIL | 171,047 | 10,000 | PASS |
+| fact_aircraft_route volume | FAIL | 2,912,318 | 10,000 | PASS |
 | orphan fact_flight.date_key | FAIL | 0 | 0 | PASS |
 | orphan fact_flight.time_key | FAIL | 0 | 0 | PASS |
 | orphan fact_flight.airline_key | FAIL | 0 | 0 | PASS |
@@ -139,54 +139,58 @@ cancelled flight carries delay minutes.
 | orphan aircraft_route.route_key | FAIL | 0 | 0 | PASS |
 | orphan aircraft_route.airline_key | FAIL | 0 | 0 | PASS |
 | cancelled flights with delay minutes | FAIL | 0 | 0 | PASS |
-| unknown member usage | INFO | 16,448 | 0 | PASS (INFO) |
-| flight reconciliation batch 1 | WARN | 469,214 | 11,730,351 | **WARN** |
+| active flights missing dep_delay | FAIL | 0 | 0 | PASS |
+| unknown member usage | INFO | 102,821 | | PASS (INFO) |
+| flight reconciliation batch 1 | INFO | 2,932,587 | 2,932,587 | PASS (INFO) |
+| distance reconciliation batch 1 | FAIL | 2,480,795,409 | 2,480,795,409 | PASS |
 
-### 6.1 The one non-passing check
+### 6.1 No non-passing check
 
-**`cancelled flights with delay minutes` — PASS (0 rows).** The first validation run
-found 5 cancelled flights carrying delay measures. The fact load now clears all
-seven delay columns for cancelled flights (`CASE WHEN is_cancelled THEN NULL ELSE
-... END`). All 8,229 cancelled flights remain in the fact table with `status_key`
-mapped to `CANCELLED`; only their delay measures are nulled.
-
-**`flight reconciliation batch 1` — WARN.** The check compares `fact_flight`
-(469,214 rows) with `stg_flight_clean` (11,730,351 rows). The gap is the deliberate
-bounded sample described in §6.3, not a dropped row. All other volume and integrity
-checks pass.
+- **`cancelled flights with delay minutes` — 0 rows.** The fact load clears all
+  seven delay columns for cancelled flights (`CASE WHEN is_cancelled THEN NULL ELSE
+  ... END`).
+- **`active flights missing dep_delay` — 0 rows.** This check prevents the first
+  check from passing vacuously when every delay measure is NULL; 2,880,977 active
+  flights carry a departure delay value.
+- **`flight reconciliation batch 1` — INFO, 2,932,587 vs 2,932,587.** The expected
+  value is the documented 25% sample of clean staging (`raw_id % 4 = 0`).
+- **`distance reconciliation batch 1` — 2,480,795,409 vs 2,480,795,409.** The sum of
+  `distance_miles` matches the same 25% staging sample.
+- **`unknown member usage` — INFO, 102,821 rows.** These remain in the dimensions
+  for audit but are filtered inside every Gold reporting view.
 
 ### 6.2 Warehouse analytics (evidence the model is queryable)
 
-**Flights by month — representative 469,214-row sample covering all 20 published
+**Flights by month — 2,932,587-row 25% sample covering all 20 published
 months (2025-01 to 2026-08).**
 
 | Year | Month | Flights | Cancelled | Avg dep delay | Avg arr delay |
 |---:|---:|---:|---:|---:|---:|
-| 2025 | 01 | 21,589 | 623 | 10.2 | 3.6 |
-| 2025 | 02 | 20,196 | 284 | 11.5 | 5.5 |
-| 2025 | 03 | 24,035 | 297 | 11.1 | 5.4 |
-| 2025 | 04 | 23,358 | 188 | 10.6 | 6.0 |
-| 2025 | 05 | 24,226 | 264 | 13.5 | 9.5 |
-| 2025 | 06 | 24,463 | 407 | 18.4 | 14.7 |
-| 2025 | 07 | 25,257 | 559 | 21.8 | 17.7 |
-| 2025 | 08 | 24,095 | 254 | 13.9 | 8.9 |
-| 2025 | 09 | 22,497 | 119 | 8.4 | 2.6 |
-| 2025 | 10 | 24,234 | 140 | 10.2 | 5.7 |
-| 2025 | 11 | 22,822 | 542 | 11.7 | 6.5 |
-| 2025 | 12 | 23,292 | 376 | 19.0 | 13.7 |
-| 2026 | 01 | 21,760 | 1,053 | 12.6 | 6.0 |
-| 2026 | 02 | 20,602 | 468 | 11.4 | 4.3 |
-| 2026 | 03 | 24,484 | 697 | 16.1 | 9.8 |
-| 2026 | 04 | 23,917 | 193 | 10.2 | 4.3 |
-| 2026 | 05 | 24,469 | 214 | 12.7 | 6.3 |
-| 2026 | 06 | 24,303 | 446 | 18.0 | 12.1 |
-| 2026 | 07 | 25,279 | 678 | 21.1 | 15.3 |
-| 2026 | 08 | 24,336 | 427 | 18.5 | 13.6 |
+| 2025 | 01 | 131,400 | 4,069 | 10.47 | 3.95 |
+| 2025 | 02 | 122,956 | 1,848 | 11.41 | 5.49 |
+| 2025 | 03 | 146,252 | 1,629 | 11.20 | 5.41 |
+| 2025 | 04 | 142,446 | 1,199 | 10.46 | 5.80 |
+| 2025 | 05 | 148,258 | 1,574 | 14.09 | 10.14 |
+| 2025 | 06 | 149,840 | 2,324 | 19.33 | 15.80 |
+| 2025 | 07 | 154,652 | 3,715 | 21.52 | 17.51 |
+| 2025 | 08 | 147,710 | 1,588 | 13.92 | 8.97 |
+| 2025 | 09 | 138,493 | 738 | 8.13 | 2.33 |
+| 2025 | 10 | 148,934 | 814 | 10.22 | 5.56 |
+| 2025 | 11 | 139,518 | 3,522 | 11.54 | 6.27 |
+| 2025 | 12 | 141,793 | 2,197 | 18.48 | 13.30 |
+| 2026 | 01 | 132,233 | 6,133 | 12.72 | 6.05 |
+| 2026 | 02 | 125,384 | 2,824 | 11.17 | 3.92 |
+| 2026 | 03 | 149,048 | 4,423 | 16.60 | 10.14 |
+| 2026 | 04 | 145,856 | 1,321 | 10.51 | 4.58 |
+| 2026 | 05 | 149,793 | 1,378 | 12.82 | 6.44 |
+| 2026 | 06 | 148,872 | 2,460 | 17.70 | 11.81 |
+| 2026 | 07 | 154,884 | 3,999 | 21.37 | 15.68 |
+| 2026 | 08 | 150,250 | 2,711 | 18.52 | 13.68 |
 
-The summer peak (June–July 2025 and July 2026, average departure delay 18–22 min)
-and the September 2025 trough (8.4 min) are visible. Like-for-like M1–M8 comparison
-shows 2026 departure delays are on average ~1.2 min higher than 2025 (15.1 vs
-13.9 min). January 2026 also has the highest cancellation count (1,053), consistent
+The summer peak (June–July 2025 and July 2026, average departure delay 19–22 min)
+and the September 2025 trough (8.13 min) are visible. Like-for-like M1–M8 comparison
+shows 2026 departure delays are on average ~1.1 min higher than 2025 (15.18 vs
+14.05 min). January 2026 also has the highest cancellation count (6,133), consistent
 with winter disruption.
 
 **Route demand by year — full T-100 CLASS F load.**
@@ -212,11 +216,12 @@ from the 2,036-row airport seed. It is excluded from this business ranking.
 | MCO–ATL | 1,339,829 | 1,603,352 | 83.6 |
 | LAS–LAX | 1,231,064 | 1,626,104 | 75.7 |
 
-**Weather — top stations by fact rows (full 171,225-row load).** LAS, DEN, SFO,
-SEA, LAX each contribute ~5,720 hourly observations after hour-grain aggregation.
+**Weather — top stations by fact rows (full 171,047-row load).** BWI, DCA, FLL,
+LGA, LAS and DTW each contribute 5,712 hourly observations after hour-grain
+aggregation.
 
-**Flight status distribution in the sample:** 356,319 On-time (76.0%),
-104,666 Delayed (22.3%), 8,229 Cancelled (1.8%).
+**Flight status distribution in the sample:** 2,216,997 On-time (75.6%),
+655,195 Delayed (22.3%), 51,610 Cancelled (1.8%), 8,785 Diverted (0.3%).
 
 ### 6.3 Sampling method and limitation
 
@@ -228,11 +233,9 @@ months published by the sources**. Clean staging (11,730,351 flights), all 8
 dimensions, route demand (232,281 aggregated rows) and weather (171,047 aggregated
 rows after local-date filtering) are loaded **in full**.
 
-**Historical validation run:** the earlier 1-in-25 sample (`raw_id % 25 = 0`)
-produced 469,214 flight rows and 99,950 aircraft-route rows. The figures in
-section 6.1–6.2 and the reconciliation WARN below come from that run; refresh them
-after the enlarged load. Under decision D1 the reconciliation check compares against
-the expected 25% sample and logs INFO, not WARN.
+The earlier 1-in-25 validation sample (`raw_id % 25 = 0`) produced 469,214 flight
+rows and 99,950 aircraft-route rows. It is retained only as history; every figure
+in sections 6.1–6.4 above is from the final 25% load.
 
 ### 6.4 Dimension and fact row counts
 
@@ -246,7 +249,7 @@ the expected 25% sample and logs INFO, not WARN.
 | Dimension | `dim_aircraft` | 319,418 |
 | Dimension | `dim_flight_status` | 5 |
 | Dimension | `dim_weather_condition` | 3 |
-| Fact | `fact_flight` | 469,214 (sampled) |
+| Fact | `fact_flight` | 2,932,587 (sampled) |
 | Fact | `fact_route_demand` | 232,281 |
-| Fact | `fact_airport_weather` | 171,225 |
-| Fact | `fact_aircraft_route` | 99,950 (sampled) |
+| Fact | `fact_airport_weather` | 171,047 |
+| Fact | `fact_aircraft_route` | 2,912,318 (sampled) |

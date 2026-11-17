@@ -215,12 +215,14 @@ airport local time in ETL (`stg_weather_clean.observation_local`); local dates o
 
 ### Data quality
 
-**Target: 28 checks — 28 passed, 0 warnings, 0 failures.** All 19 referential-integrity
-checks returned 0 orphan rows. The reconciliation check now compares `fact_flight`
-against the expected 25% sample of clean staging (`raw_id % 4 = 0`) and is logged as
-INFO rather than WARN.
-Anomaly found and fixed: cancelled flights no longer carry delay measures — all
-8,229 cancelled flights keep their `CANCELLED` status with delay columns set to `NULL`.
+**Final run: 30 checks — 30 passed, 0 warnings, 0 failures.** All 19 referential-integrity
+checks returned 0 orphan rows. The flight reconciliation check compares `fact_flight`
+against the expected 25% sample of clean staging (`raw_id % 4 = 0`) and logs INFO:
+2,932,587 observed vs 2,932,587 expected. Distance reconciliation also matches
+(2,480,795,409 miles on both sides).
+Anomaly found and fixed: 2,880,977 of 2,932,587 sampled flights carry a departure
+delay; all 51,610 cancelled flights keep their `CANCELLED` status with delay columns
+set to `NULL`.
 
 ```sql
 SELECT check_name, severity, observed, expected, passed
@@ -235,10 +237,10 @@ ORDER BY passed, check_name;
 - 2026 On-Time and T-100 end in August — compare like-for-like M1–M8 only.
 - NOAA weather ends 2025-08-27 and is UTC-hour grain; no 2026 weather and no weather YoY.
 - DB1B covers 2025 Q1–Q2 only; fare analysis was out of scope.
-- 16,448 facts use the `-1` Unknown member; `UNK-UNK` (261 T-100 rows, 14.8 M passengers)
-  is the Unknown route, not a real route — exclude it from business rankings.
+- 102,821 facts use the `-1` Unknown member; `UNK-UNK` (261 T-100 rows, 14.8 M passengers)
+  is the Unknown route, not a real route — it is filtered inside every Gold view.
 - FAA is a single current registry snapshot; historical aircraft attributes are approximate.
-- `project_reporting` exists but is empty — dashboards and marts are Phase 3.
+- `project_reporting` now holds the Phase 3 views; dashboard pages are still pending.
 
 ---
 
