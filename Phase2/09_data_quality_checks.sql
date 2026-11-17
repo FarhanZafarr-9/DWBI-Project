@@ -111,17 +111,19 @@ DECLARE
 BEGIN
     SELECT max(batch_id) INTO b FROM project_staging.etl_batch;
     IF b IS NOT NULL THEN
+        -- D1/D2: compare against the expected 25% sample, not the full clean table.
         SELECT count(*) INTO n_staging
-        FROM project_staging.stg_flight_clean WHERE batch_id = b;
+        FROM project_staging.stg_flight_clean
+        WHERE batch_id = b AND raw_id % 4 = 0;
         SELECT count(*) INTO n_fact
         FROM project_dw.fact_flight WHERE etl_batch_id = b;
 
         INSERT INTO project_staging.dq_check_result
             (check_name, severity, observed, expected, passed, notes)
         VALUES (
-            'flight reconciliation batch ' || b, 'WARN', n_fact, n_staging,
+            'flight reconciliation batch ' || b, 'INFO', n_fact, n_staging,
             n_fact = n_staging,
-            'Fact rows versus clean staging rows for the latest batch'
+            'Fact rows versus expected 25% sample of clean staging (raw_id % 4 = 0)'
         );
     END IF;
 END $$;

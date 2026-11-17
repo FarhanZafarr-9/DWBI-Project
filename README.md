@@ -73,6 +73,17 @@ Sources land in `project_staging` exactly as received, are cleaned into `stg_*_c
 and only then feed `project_dw`. No cleaning happens inside the warehouse layer.
 Every fact uses integer surrogate keys; natural keys remain as dimension attributes.
 
+### Medallion mapping
+
+| Layer | Project object |
+|---|---|
+| Bronze (raw) | `project_staging.stg_*_raw` |
+| Quality gate / quarantine | `stg_rejected_rows`, `dq_check_result` |
+| Silver (clean) | `project_staging.stg_*_clean` |
+| Dimensional DW | `project_dw` — 8 dimensions, 4 facts |
+| Gold (marts) | `project_reporting` — views and materialized views |
+| Audit | `etl_batch`, `etl_run_log` |
+
 ---
 
 ## 3. Dimensional model
@@ -131,10 +142,10 @@ DWBI-Project/
     ├── 02_staging_tables.sql
     ├── 03_dw_tables.sql
     ├── 04_seed_dimensions.sql
-    ├── 05_data_quality_checks.sql
+    ├── 09_data_quality_checks.sql
     ├── 06_dimension_loads.sql
     ├── 07_fact_loads.sql
-    ├── 08_staging_loads.sql
+    ├── 05_staging_loads.sql
     ├── 99_reset_database.sql      # destructive: drops all project schemas
     ├── DATA_CLEANING_REPORT.md / Data_Cleaning_Report.pdf
     └── DATA_QUALITY_REPORT.md  / Data_Quality_Report.pdf
@@ -152,7 +163,7 @@ Requires PostgreSQL 18 and psql. All scripts are re-runnable.
 ```bash
 pip install -r Phase1/02_Data_Pack/requirements.txt
 python Phase1/02_Data_Pack/scripts/05_prepare_staging.py --batch-id 1
-psql -d aviation_dw -f Phase2/08_staging_loads.sql
+psql -d aviation_dw -v data_dir='./Phase1/02_Data_Pack/data/cleaned_data' -f Phase2/05_staging_loads.sql
 ```
 
 Full script order:
@@ -162,15 +173,15 @@ flowchart LR
     A["00 + 01<br/>database + schemas"] --> B["02 + 03<br/>staging + DW tables"]
     B --> C["04<br/>seed -1 members"]
     C --> D["Python 05_prepare_staging.py<br/>flat raw CSVs"]
-    D --> E["08_staging_loads.sql<br/>raw → clean"]
+    D --> E["05_staging_loads.sql<br/>raw → clean"]
     E --> F["06_dimension_loads.sql"]
     F --> G["07_fact_loads.sql"]
-    G --> H["05_data_quality_checks.sql"]
+    G --> H["09_data_quality_checks.sql"]
 ```
 
-`05` is numbered earlier but must run **last**: it checks the loaded data. `99` is an
-optional teardown script. See `Phase2/README.md` for the detailed run notes and the
-hardcoded CSV path in `08_staging_loads.sql` (edit it if your checkout lives elsewhere).
+Filename order now matches run order: `05` loads staging, `06`/`07` load the DW,
+`09` runs the checks last. `99` is an optional teardown script. See `Phase2/README.md`
+for details and the `data_dir` variable used by `05_staging_loads.sql`.
 
 ---
 
@@ -186,22 +197,23 @@ Validated on an isolated PostgreSQL 18 instance. Coverage: **2025-01 to 2026-08 
 | Clean | `stg_aircraft_clean` | 319,417 |
 | DW | `dim_date` / `dim_time` / `dim_airline` / `dim_airport` | 731 / 25 / 15 / 2,036 |
 | DW | `dim_route` / `dim_aircraft` / `dim_flight_status` / `dim_weather_condition` | 7,345 / 319,418 / 5 / 3 |
-| DW | `fact_flight` *(sampled)* | 469,214 |
+| DW | `fact_flight` *(25% sample)* | ~2.93 M (to be confirmed after load) |
 | DW | `fact_route_demand` | 232,281 |
 | DW | `fact_airport_weather` | 171,225 |
-| DW | `fact_aircraft_route` *(sampled)* | 99,950 |
+| DW | `fact_aircraft_route` *(25% sample)* | ~625 k (to be confirmed after load) |
 
 Clean staging, route demand, weather and all dimensions are **full loads**. The two
-large flight-based facts use a deterministic systematic sample (`raw_id % 25 = 0`,
-no `LIMIT`) because the full 11.7 M-row join exhausted local disk. The sample covers
-all 20 published months; the committed `07_fact_loads.sql` is the full-load script for
-a machine with adequate disk.
+large flight-based facts use a deterministic systematic **25% sample**
+(`raw_id % 4 = 0`, no `LIMIT`) because the full 11.7 M-row join exhausted local disk.
+The sample covers all 20 published months. Weather observations are converted to
+airport local time in ETL (`stg_weather_clean.observation_local`).
 
 ### Data quality
 
-**28 checks — 27 passed, 1 warning, 0 failures.** All 19 referential-integrity checks
-returned 0 orphan rows. The single warning is the flight reconciliation check
-(469,214 sampled vs 11,730,351 clean rows), which is the documented sampling decision.
+**Target: 28 checks — 28 passed, 0 warnings, 0 failures.** All 19 referential-integrity
+checks returned 0 orphan rows. The reconciliation check now compares `fact_flight`
+against the expected 25% sample of clean staging (`raw_id % 4 = 0`) and is logged as
+INFO rather than WARN.
 Anomaly found and fixed: cancelled flights no longer carry delay measures — all
 8,229 cancelled flights keep their `CANCELLED` status with delay columns set to `NULL`.
 

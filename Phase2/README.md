@@ -11,15 +11,14 @@ All SQL is PostgreSQL. Nothing in this folder executes itself; run the scripts i
 | 3 | `02_staging_tables.sql` | ETL audit, raw staging and clean staging tables |
 | 4 | `03_dw_tables.sql` | Dimensions, facts, partitions and indexes |
 | 5 | `04_seed_dimensions.sql` | `-1` Unknown members in every dimension |
-| 6 | `08_staging_loads.sql` | Load raw sources into staging, then clean them |
+| 6 | `05_staging_loads.sql` | Load raw sources into staging, then clean them |
 | 7 | `06_dimension_loads.sql` | Clean staging -> dimensions |
 | 8 | `07_fact_loads.sql` | Clean staging -> facts |
-| 9 | `05_data_quality_checks.sql` | Write results to `project_staging.dq_check_result` |
+| 9 | `09_data_quality_checks.sql` | Write results to `project_staging.dq_check_result` |
 | - | `99_reset_database.sql` | Optional: drop everything and start again |
 
-`05` is numbered earlier than `06`/`07` but must run **after** them, because
-it checks the loaded data. `08` is numbered last but must run **before** `06`.
-Every script is re-runnable.
+Filename order now matches run order: `05` loads staging, `06`/`07` load the DW,
+`09` runs the DQ checks last. Every script is re-runnable.
 
 ## Before step 6
 
@@ -30,13 +29,13 @@ python Phase1/02_Data_Pack/scripts/05_prepare_staging.py --batch-id 1
 ```
 
 That writes eight `stg_*_raw.csv` files into `Phase1/02_Data_Pack/data/cleaned_data/`.
-`08_staging_loads.sql` loads them with psql `\copy`, so run that file with psql:
+`05_staging_loads.sql` loads them with psql `\copy`, so run that file with psql:
 
 ```
-psql -d <database> -f Phase2/08_staging_loads.sql
+psql -d aviation_dw -v data_dir='./Phase1/02_Data_Pack/data/cleaned_data' -f Phase2/05_staging_loads.sql
 ```
 
-If your checkout is not at `C:\Projects\DWBI-Project`, edit the CSV paths in that file.
+Override `-v data_dir` for a different checkout; no absolute paths are hardcoded in the SQL.
 
 ## Known data gaps
 

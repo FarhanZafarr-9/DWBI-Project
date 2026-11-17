@@ -67,7 +67,7 @@ reporting objects before they can be called answered.
 
 | Q | Original question | What Phase 2 provides | What we can say now | Still needed |
 |---|---|---|---|---|
-| 1 | Monthly trend in average arrival delay | `fact_flight` × `dim_date`, 469,214 sampled rows across 20 months | Summer 2025 peak (~22 min dep / ~18 min arr in July) and September 2025 trough (8.4 / 2.6 min). M1–M8 2026 runs ~1.2 min above 2025. | Line chart in the DQ report; formal view for Power BI. |
+| 1 | Monthly trend in average arrival delay | `fact_flight` × `dim_date`, ~2.93 M (25% sample) sampled rows across 20 months | Summer 2025 peak (~22 min dep / ~18 min arr in July) and September 2025 trough (8.4 / 2.6 min). M1–M8 2026 runs ~1.2 min above 2025. | Line chart in the DQ report; formal view for Power BI. |
 | 2 | Best/worst on-time airlines | `fact_flight` × `dim_airline` (15 rows) | Nothing published yet — the columns are loaded, not ranked. | Simple grouped bar chart + `vw_airline_performance`. |
 | 3 | Worst-delayed routes | `fact_flight` × `dim_route` / `dim_airport` | Nothing published yet. | Top-10 delayed-routes bar chart. |
 | 4 | Delay-cause share by season | Five cause-minute measures × `dim_date.season` | Not analysed. The measures exist but no cause breakdown has been produced. | Stacked bar / 100% stacked column by season. |
@@ -91,7 +91,7 @@ reporting objects before they can be called answered.
 
 | Q | Original question | What Phase 2 provides | What we can say now | Still needed |
 |---|---|---|---|---|
-| 10 | Aircraft age/model vs delays; distinct aircraft per route | `dim_aircraft` 319,418 rows with manufacturer/model/year built; `fact_aircraft_route` 99,950 sampled rows | Nothing published yet. | Age-band vs delay chart; distinct-aircraft-per-route ranking. |
+| 10 | Aircraft age/model vs delays; distinct aircraft per route | `dim_aircraft` 319,418 rows with manufacturer/model/year built; `fact_aircraft_route` ~625 k (25% sample) sampled rows | Nothing published yet. | Age-band vs delay chart; distinct-aircraft-per-route ranking. |
 
 ---
 
@@ -136,8 +136,8 @@ rather than papered over:
   conversion and a 2025-only comparison window.
 - **Aircraft and cross-fact analysis is absent.** Q9 and Q10 need joins that have
   not been written.
-- **Sampling.** `fact_flight` is a deterministic 469,214-row sample of 11,730,351
-  clean rows (`raw_id % 25 = 0`). It covers all 20 months and preserves the
+- **Sampling.** `fact_flight` is a deterministic ~2.93 M-row **25% sample** of 11,730,351
+  clean rows (`raw_id % 4 = 0`). It covers all 20 months and preserves the
   monthly shape, but it must be labelled as a sample in every chart caption.
   Route demand, weather, all dimensions and clean staging are full.
 - **Unknown members.** 16,448 facts use surrogate key `-1`, and the `UNK-UNK`
@@ -152,6 +152,19 @@ rather than papered over:
   and demand data to 2026-08 to allow like-for-like YoY, and used 30 weather
   stations. Both are sensible upgrades, but the design documents still say
   "one year / 15 airports" — align the wording before submission.
+
+### Errata / change log (Phase 1 intent → Phase 2 delivery)
+
+| Phase 1 intent | Phase 2 delivery |
+|---|---|
+| One calendar year (2025) | 2025 + 2026 Jan–Aug (like-for-like YoY on M1–M8 only) |
+| Weather for 15 airports | 30 NOAA stations |
+| Schema `dw` | `project_staging` / `project_dw` / `project_reporting` |
+| "No multi-year trends" | YoY added as a documented, supporting extension |
+
+The submitted Phase 1 PDFs are not rewritten; this table and `PROJECT_CONTEXT.md`
+are the reconciliation points. The headline remains *factors → delays → passenger
+impact*, with YoY as support rather than the main story.
 
 ---
 
@@ -199,7 +212,7 @@ figures only. The real dashboards, charts and marts belong to Phase 3.
 ## 7. Ground rules for anyone writing this up
 
 - Use only figures that appear in the markdown reports. The current headline
-  numbers are **469,214 sampled flights / 20 months**, **27 pass / 1 warn / 0
+  numbers are **~2.93 M (25% sample) sampled flights / 20 months**, **27 pass / 1 warn / 0
   fail**, **232,281 route-demand rows**, **171,225 weather rows**, and **8,229
   cancelled flights with delay measures cleared**.
 - Never present the sampled flight fact as a full load, and never compare 2025

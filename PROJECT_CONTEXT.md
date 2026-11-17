@@ -56,17 +56,17 @@ DWBI-Project/
     ├── 02_staging_tables.sql           # etl_batch, etl_run_log, stg_rejected_rows + staging tables
     ├── 03_dw_tables.sql                # 8 dimensions, 4 facts, FKs, indexes, partitioning
     ├── 04_seed_dimensions.sql          # -1 Unknown member in every dimension
-    ├── 05_data_quality_checks.sql      # 28 checks -> project_staging.dq_check_result
+    ├── 05_staging_loads.sql            # raw CSVs -> raw staging -> clean staging
     ├── 06_dimension_loads.sql          # clean staging -> dimensions
-    ├── 07_fact_loads.sql               # clean staging -> facts (full-load script)
-    ├── 08_staging_loads.sql            # raw CSVs -> raw staging -> clean staging
+    ├── 07_fact_loads.sql               # clean staging -> facts (25% sample — D1)
+    ├── 09_data_quality_checks.sql      # 28 checks -> project_staging.dq_check_result
     ├── 99_reset_database.sql           # drops the three schemas (destructive)
     └── DATA_*_REPORT.md / Data_*_Report.pdf   # cleaning and DQ reports
 ```
 
-Run order: Python `05_prepare_staging.py` first, then SQL `00` → `01` → `02` → `03` →
-`04` → `08` → `06` → `07` → `05`. `05` runs last despite its number because it checks
-the loaded data; `99` is a teardown script only. See `Phase2/README.md`.
+Run order: Python `05_prepare_staging.py` after `04`, then SQL `00` → `01` → `02` →
+`03` → `04` → `05` → `06` → `07` → `09`. Filename order now equals run order;
+`99` is a teardown script only. See `Phase2/README.md`.
 Python data pack: `pip install -r Phase1/02_Data_Pack/requirements.txt`, then `python scripts/01_download_data.py all`, then `python scripts/02_verify_data.py`. T-100 is manual (`... t100` prints the steps).
 
 ## 4. Dimensional model (Phase 1 design)
@@ -153,10 +153,14 @@ Bonus priorities from `BONUS_TECH_FEASIBILITY.md`:
 
 The Phase 1 physical model (`schema.dbml`, `Schema.pdf`) uses schema **`dw`**, while the Phase 2 DDL uses **`project_staging`**, **`project_dw`**, **`project_reporting`**. Treat the Phase 2 DDL as the implementation naming and update the design docs (or align the DDL) before Phase 3 so marts and documentation do not drift. Also confirm whether the bonus layer names (bronze/silver/gold) should be schemas or prefixes.
 
+**Errata / change log (Phase 1 intent → Phase 2 delivery):** one calendar year → 2025 + 2026 Jan–Aug; 15 weather airports → 30 NOAA stations; schema `dw` → `project_*`; "no multi-year trends" → like-for-like Jan–Aug YoY as a documented extension. The submitted Phase 1 PDFs are not rewritten; this section is the reconciliation point.
+
+**KPI mapping (decision D2 — team-defined, since fares/customers are out of scope):** Revenue → passengers/seats from `fact_route_demand`; Orders → flights operated from `fact_flight`; Customers → distinct routes or airports served; Channel → airline or season; Product → Category → Region maps to Route → Airport → State. Use these labels consistently in the Power BI model and Business Insights report.
+
 ## 8. Current status and next steps
 
 - Phase 1 (design, 30%): **complete** — documents and data pack present.
-- Phase 2 (implementation, 40%): **complete and validated** — all schemas, staging, dimensions, facts, ETL, DQ checks and reports are in the repo. Results: 27 DQ checks pass, 1 documented warning, 0 failures; all 19 FK orphan checks return 0. `fact_flight` and `fact_aircraft_route` use a deterministic 20-month sample; all other loads are full. See `SUBMISSION_REPORT.md`.
+- Phase 2 (implementation, 40%): **gap closure in progress** — all schemas, staging, dimensions, facts, ETL, DQ checks and reports are in the repo. Decisions D1–D4 are settled: the two flight-based facts now use a deterministic **25% sample** (`raw_id % 4 = 0`), weather is converted to local time in ETL, scripts are renumbered for a clean run order, and the KPI mapping is team-defined. Target DQ result: 28/28 pass, 0 warnings. See `New Files/Phase2_Gaps_Checklist.md` and `SUBMISSION_REPORT.md`.
 - Phase 3 (analytics & BI, 30%): not started — OLAP queries, reporting views, indexing report, dashboards and business insights.
 
 Suggested next work: build `project_reporting` views for the 10 business questions (especially the high-demand / low-reliability cross-fact join), then the analytical and OLAP SQL, indexing report and Power BI dashboards. `reference.md` maps each Phase 3 deliverable to the Phase 2 input it builds on.

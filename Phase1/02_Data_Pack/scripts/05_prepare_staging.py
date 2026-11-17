@@ -2,7 +2,7 @@
 
 Reads the gitignored raw_data/ tree and writes one CSV per staging raw table
 into data/cleaned_data/. Column order matches project_staging.stg_*_raw exactly,
-so Phase2/08_staging_loads.sql can load them with psql \\copy.
+so Phase2/05_staging_loads.sql can load them with psql \\copy.
 
 This script never connects to a database.
 

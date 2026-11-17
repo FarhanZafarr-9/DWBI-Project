@@ -1,10 +1,12 @@
 -- Section 0: how to run
--- Run order: 00 -> 01 -> 02 -> 03 -> 04 -> 08 -> 06 -> 07 -> 05 -> (99 to reset)
+-- Run order: 00 -> 01 -> 02 -> 03 -> 04 -> 05 -> 06 -> 07 -> 09 -> (99 to reset)
 -- Prerequisite: python Phase1/02_Data_Pack/scripts/05_prepare_staging.py --batch-id 1
 -- This file uses psql \copy (client-side), so run it with psql, not pgAdmin:
---   psql -d <database> -f Phase2/08_staging_loads.sql
--- The CSV path below is the default checkout location; edit it if yours differs.
+--   psql -d aviation_dw -v data_dir='./Phase1/02_Data_Pack/data/cleaned_data' -f Phase2/05_staging_loads.sql
+-- Override -v data_dir for a different checkout location.
 -- Batch 1 is the full 2025 + 2026 load; use another id for a later run.
+
+\set data_dir './Phase1/02_Data_Pack/data/cleaned_data'
 
 -- Section 1: ETL batch
 INSERT INTO project_staging.etl_batch (batch_id, notes)
@@ -13,21 +15,21 @@ VALUES (1, 'Full load of 2025 and 2026 sources')
 ON CONFLICT (batch_id) DO NOTHING;
 
 -- Section 2: raw files -> raw staging (flat CSVs from 05_prepare_staging.py)
-\copy project_staging.stg_flight_raw (batch_id, source_file, flight_date, reporting_airline, tail_number, flight_number, origin, dest, crs_dep_time, dep_delay, taxi_out, taxi_in, arr_delay, cancelled, cancellation_code, diverted, air_time, distance, carrier_delay, weather_delay, nas_delay, security_delay, late_aircraft_delay) FROM 'C:/Projects/DWBI-Project/Phase1/02_Data_Pack/data/cleaned_data/stg_flight_raw.csv' WITH (FORMAT csv, HEADER true)
+\copy project_staging.stg_flight_raw (batch_id, source_file, flight_date, reporting_airline, tail_number, flight_number, origin, dest, crs_dep_time, dep_delay, taxi_out, taxi_in, arr_delay, cancelled, cancellation_code, diverted, air_time, distance, carrier_delay, weather_delay, nas_delay, security_delay, late_aircraft_delay) FROM :'data_dir'/stg_flight_raw.csv WITH (FORMAT csv, HEADER true)
 
-\copy project_staging.stg_route_demand_raw (batch_id, source_file, year, month, unique_carrier, origin, dest, passengers, seats, departures_performed, service_class) FROM 'C:/Projects/DWBI-Project/Phase1/02_Data_Pack/data/cleaned_data/stg_route_demand_raw.csv' WITH (FORMAT csv, HEADER true)
+\copy project_staging.stg_route_demand_raw (batch_id, source_file, year, month, unique_carrier, origin, dest, passengers, seats, departures_performed, service_class) FROM :'data_dir'/stg_route_demand_raw.csv WITH (FORMAT csv, HEADER true)
 
-\copy project_staging.stg_weather_raw (batch_id, source_file, icao_code, observation_ts, tmp, vis, wnd, aa1, mw1, aw1) FROM 'C:/Projects/DWBI-Project/Phase1/02_Data_Pack/data/cleaned_data/stg_weather_raw.csv' WITH (FORMAT csv, HEADER true)
+\copy project_staging.stg_weather_raw (batch_id, source_file, icao_code, observation_ts, tmp, vis, wnd, aa1, mw1, aw1) FROM :'data_dir'/stg_weather_raw.csv WITH (FORMAT csv, HEADER true)
 
-\copy project_staging.stg_faa_master_raw (batch_id, source_file, n_number, mfr_mdl_code, year_mfr, type_engine) FROM 'C:/Projects/DWBI-Project/Phase1/02_Data_Pack/data/cleaned_data/stg_faa_master_raw.csv' WITH (FORMAT csv, HEADER true)
+\copy project_staging.stg_faa_master_raw (batch_id, source_file, n_number, mfr_mdl_code, year_mfr, type_engine) FROM :'data_dir'/stg_faa_master_raw.csv WITH (FORMAT csv, HEADER true)
 
-\copy project_staging.stg_faa_acftref_raw (batch_id, source_file, code, mfr, model) FROM 'C:/Projects/DWBI-Project/Phase1/02_Data_Pack/data/cleaned_data/stg_faa_acftref_raw.csv' WITH (FORMAT csv, HEADER true)
+\copy project_staging.stg_faa_acftref_raw (batch_id, source_file, code, mfr, model) FROM :'data_dir'/stg_faa_acftref_raw.csv WITH (FORMAT csv, HEADER true)
 
-\copy project_staging.stg_airport_raw (batch_id, source_file, iata_code, icao_code, airport_name, city, state, region, latitude, longitude, elevation_ft, airport_type, time_zone) FROM 'C:/Projects/DWBI-Project/Phase1/02_Data_Pack/data/cleaned_data/stg_airport_raw.csv' WITH (FORMAT csv, HEADER true)
+\copy project_staging.stg_airport_raw (batch_id, source_file, iata_code, icao_code, airport_name, city, state, region, latitude, longitude, elevation_ft, airport_type, time_zone) FROM :'data_dir'/stg_airport_raw.csv WITH (FORMAT csv, HEADER true)
 
-\copy project_staging.stg_airline_raw (batch_id, source_file, carrier_code, airline_name) FROM 'C:/Projects/DWBI-Project/Phase1/02_Data_Pack/data/cleaned_data/stg_airline_raw.csv' WITH (FORMAT csv, HEADER true)
+\copy project_staging.stg_airline_raw (batch_id, source_file, carrier_code, airline_name) FROM :'data_dir'/stg_airline_raw.csv WITH (FORMAT csv, HEADER true)
 
-\copy project_staging.stg_holiday_raw (batch_id, source_file, holiday_date, holiday_name) FROM 'C:/Projects/DWBI-Project/Phase1/02_Data_Pack/data/cleaned_data/stg_holiday_raw.csv' WITH (FORMAT csv, HEADER true)
+\copy project_staging.stg_holiday_raw (batch_id, source_file, holiday_date, holiday_name) FROM :'data_dir'/stg_holiday_raw.csv WITH (FORMAT csv, HEADER true)
 
 -- Section 3: rejected flight rows (missing key fields or malformed date)
 INSERT INTO project_staging.stg_rejected_rows
@@ -110,13 +112,18 @@ WHERE btrim(r.year) ~ '^[0-9]{4}$'
 TRUNCATE TABLE project_staging.stg_weather_clean;
 
 INSERT INTO project_staging.stg_weather_clean (
-    raw_id, batch_id, icao_code, observation_utc, temperature_c,
+    raw_id, batch_id, icao_code, observation_utc, observation_local, temperature_c,
     visibility_m, wind_speed_ms, precipitation_mm, condition_code
 )
 SELECT
     r.raw_id, r.batch_id,
     btrim(r.icao_code)::varchar(4),
     btrim(r.observation_ts)::timestamp,
+    -- D4: convert UTC observation to airport local time during ETL.
+    CASE WHEN nullif(btrim(ar.time_zone), '') ~ '^[A-Za-z_]+(/[A-Za-z_]+)+$'
+         THEN (btrim(r.observation_ts)::timestamp AT TIME ZONE 'UTC')
+              AT TIME ZONE btrim(ar.time_zone)
+         ELSE btrim(r.observation_ts)::timestamp END,
     CASE WHEN split_part(r.tmp, ',', 1) ~ '^[+-]?[0-9]+$'
          THEN split_part(r.tmp, ',', 1)::numeric / 10 END,
     CASE WHEN split_part(r.vis, ',', 1) ~ '^[0-9]+$'
@@ -128,6 +135,8 @@ SELECT
     CASE WHEN nullif(btrim(r.aw1), '') IS NOT NULL
            OR nullif(btrim(r.mw1), '') IS NOT NULL THEN 'PRECIP' ELSE 'CLEAR' END
 FROM project_staging.stg_weather_raw r
+LEFT JOIN project_staging.stg_airport_raw ar
+       ON ar.icao_code = btrim(r.icao_code)
 WHERE nullif(btrim(r.icao_code), '') IS NOT NULL
   AND btrim(r.observation_ts) ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}';
 

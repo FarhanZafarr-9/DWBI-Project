@@ -37,7 +37,7 @@ Owner column is intentionally blank — assign names before starting.
 | X3 | Congestion counts from 25% sample understate volume ~4× | Medium | | `[ ]` |
 | X4 | Script numbering still wrong for staging vs dims/facts | High | | `[~]` |
 | X5 | Documentation drift from submitted Phase 1 scope | Medium | | `[~]` |
-| X6 | Audit trail / re-run gaps (`06`, `07`, `08`) | Low | | `[ ]` |
+| X6 | Audit trail / re-run gaps (`06`, `07`, `05`) | Low | | `[ ]` |
 
 ---
 

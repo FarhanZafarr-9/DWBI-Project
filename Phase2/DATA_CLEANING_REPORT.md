@@ -2,8 +2,9 @@
 
 **Project:** Null Pointers — Aviation Reliability & Performance Data Warehouse (DL3004)
 **Scope:** Phase 1 raw sources → `project_staging` raw → `project_staging` clean
-**Scripts:** `Phase1/02_Data_Pack/scripts/05_prepare_staging.py`, `Phase2/08_staging_loads.sql`
+**Scripts:** `Phase1/02_Data_Pack/scripts/05_prepare_staging.py`, `Phase2/05_staging_loads.sql`
 **Status:** See the results table at the end of this document.
+**Update note (D4):** NOAA observations are converted from UTC to airport local time during `05_staging_loads.sql` and stored in `stg_weather_clean.observation_local`; the weather fact now uses that local hour.
 
 ---
 
@@ -111,7 +112,7 @@ JSON, so nothing is silently discarded.
    malformed dates are rejected; all other source rows are retained.
 7. **BTS flag format.** The `Cancelled` / `Diverted` CSV columns are exported as
    `0.00` / `1.00`, not `0` / `1`. The initial string comparison `= '1'` therefore
-   classified every row as not cancelled. `08_staging_loads.sql` was corrected to
+   classified every row as not cancelled. `05_staging_loads.sql` was corrected to
    cast the value to numeric before comparison. The validation run recovered the
    206,801 cancelled flights from the populated `CancellationCode` column, and the
    corrected SQL is what future full reloads will use.
@@ -140,6 +141,6 @@ filter (2025: 359,198 rows; 2026: 242,237 rows), not a rejection.
 The following corrections were applied during validation and are reflected in the
 committed scripts:
 
-- `08_staging_loads.sql`: numeric cast for `Cancelled` / `Diverted` flags.
-- `08_staging_loads.sql`: decimal-string support for T-100 numeric columns.
+- `05_staging_loads.sql`: numeric cast for `Cancelled` / `Diverted` flags.
+- `05_staging_loads.sql`: decimal-string support for T-100 numeric columns.
 - `05_prepare_staging.py`: skip `Documentation.csv` inside T-100 zips.

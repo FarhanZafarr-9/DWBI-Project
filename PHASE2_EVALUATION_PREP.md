@@ -3,7 +3,7 @@
 **Project:** Null Pointers, Aviation Reliability & Performance Data Warehouse (DL3004)
 **Phase 2 weight:** 40 marks (Database 10, ETL 15, Surrogate Keys 5, Data Quality 10)
 
-**Basis for this file.** Repo README, `PROJECT_CONTEXT.md`, `SUBMISSION_REPORT.md`, the two Phase 2 reports, `reference.md`, and all nine Phase 2 SQL files (`00`-`08`), read in full. **Not read:** the Phase 1 design documents other than the proposal. The Python step `05_prepare_staging.py` was read in full.
+**Basis for this file.** Repo README, `PROJECT_CONTEXT.md`, `SUBMISSION_REPORT.md`, the two Phase 2 reports, `reference.md`, and all nine Phase 2 SQL files (`00`-`09`, with no `08`; `99` is teardown), read in full. **Not read:** the Phase 1 design documents other than the proposal. The Python step `05_prepare_staging.py` was read in full.
 
 ---
 
@@ -20,9 +20,9 @@ Phase 2 is the implementation: three schemas (`project_staging`, `project_dw`, `
 | Component | Marks | Evidence to show | Core claim | Be ready for |
 |---|---:|---|---|---|
 | Database implementation | 10 | `00`-`03`, `99`; 3 schemas; PKs, FKs, UNIQUE constraints; 24 monthly partitions plus a default; 8 indexes on `fact_flight` | Full physical model with integrity enforced by the database, not only by ETL | Why partition by `date_key`; why a composite PK `(flight_key, date_key)` |
-| ETL pipeline | 15 | `05_prepare_staging.py`, `08` (raw to clean), `06` (dimensions), `07` (facts); Data Cleaning Report; `etl_batch`, `etl_run_log`, `stg_rejected_rows` | Source files to raw to clean to dimensions to facts, no cleaning inside the warehouse, every reject kept with its reason | The flag bug, the T-100 class filter, the fact sample |
+| ETL pipeline | 15 | `05_prepare_staging.py`, `05` (raw to clean), `06` (dimensions), `07` (facts); Data Cleaning Report; `etl_batch`, `etl_run_log`, `stg_rejected_rows` | Source files to raw to clean to dimensions to facts, no cleaning inside the warehouse, every reject kept with its reason | The flag bug, the T-100 class filter, the fact sample |
 | Surrogate keys | 5 | Identity PKs on every dimension; `-1` Unknown member in each; fact tables hold only keys | Business keys stay as dimension attributes; facts join on integers only | Why `-1` and not NULL; how a tail number becomes `aircraft_key` |
-| Data quality validation | 10 | `05_data_quality_checks.sql`; `project_staging.dq_check_result`; Data Quality Report | Completeness, accuracy and integrity are all checked and logged with severity | The 1 warning; the missing NULL-rate check (section 7) |
+| Data quality validation | 10 | `09_data_quality_checks.sql`; `project_staging.dq_check_result`; Data Quality Report | Completeness, accuracy and integrity are all checked and logged with severity | The 1 warning; the missing NULL-rate check (section 7) |
 
 ---
 
@@ -37,11 +37,11 @@ Phase 2 is the implementation: three schemas (`project_staging`, `project_dw`, `
 | NOAA weather rows read | 264,364 (30 stations, 2025 only, ends 2025-08-27) |
 | FAA MASTER rows | 319,417 |
 | Dimensions | date 731, time 25, airline 15, airport 2,036, route 7,345, aircraft 319,418, flight status 5, weather condition 3 |
-| Facts | flight 469,214 (**sampled**), route demand 232,281, weather 171,225, aircraft-route 99,950 (**sampled**) |
-| DQ result | 28 checks: 27 pass, 1 warning, 0 fail; 19/19 FK checks at 0 orphans |
-| Unknown-member usage | 16,448 facts (INFO) |
-| Cancelled flights | 8,229 in the sample (1.8%); 206,801 in the full source |
-| Sample rule | `raw_id % 25 = 0`, no LIMIT (11,730,351 / 25 = 469,214) |
+| Facts | flight ~2.93 M (**25% sample**, confirm after load), route demand 232,281, weather 171,225, aircraft-route ~625 k (**25% sample**) |
+| DQ result | Target 28 checks: 28 pass, 0 warning, 0 fail; 19/19 FK checks at 0 orphans |
+| Unknown-member usage | 16,448 facts in the earlier 1-in-25 run (INFO); refresh after reload |
+| Cancelled flights | 8,229 in the earlier 1-in-25 sample; 206,801 in the full source |
+| Sample rule | `raw_id % 4 = 0`, no LIMIT (~11,730,351 / 4 ≈ 2.93 M) |
 
 **Why the small dimensions look odd, and are correct:** each is real members plus the `-1` Unknown. 731 = 730 days (2025 and 2026) + 1. 25 = 24 hours + 1. 15 = 14 carriers + 1. 5 = 4 statuses + 1.
 
@@ -51,7 +51,7 @@ Phase 2 is the implementation: three schemas (`project_staging`, `project_dw`, `
 
 1. **Architecture (1 min).** Source files, raw staging, clean staging, warehouse, reporting. Use Figure 2 from the Data Cleaning Report.
 2. **Schema (2 min).** Star schema figure: `fact_flight` in the centre, 7 dimensions, `dim_airport` used for origin and destination. Mention the other 3 facts and their grains.
-3. **ETL run order (2 min).** `00` to `04` setup, then `05_prepare_staging.py`, `08`, `06`, `07`, and `05` DQ last. State that `05` runs last despite its number.
+3. **ETL run order (2 min).** `00` to `04` setup, then `05_prepare_staging.py`, `05_staging_loads.sql`, `06`, `07`, and `09` DQ last. Filename order now matches the real run order.
 4. **Cleaning (2 min).** Before and after table: `1.00` to true, `150000.00` to 150000, `+0050,1` to 5.0 C, unmatched tail number to `-1`.
 5. **Surrogate keys (1 min).** Live query 7.3.
 6. **Data quality (2 min).** Scorecard, then live query 7.2 and the warning explanation.
@@ -90,9 +90,9 @@ Phase 2 is the implementation: three schemas (`project_staging`, `project_dw`, `
 
 **Why did `fact_route_demand` end up with 232,281 rows?** Clean rows are aggregated to the grain of one airline, one route, one month. Duplicate carrier-route-month rows are summed with `GROUP BY` in `07`, so the unique grain is never violated.
 
-**Is the ETL re-runnable?** `04`, `06`, `07` and `05` are: seeds and dimensions use `ON CONFLICT`, `07` deletes the batch's rows before reloading, and `05` truncates its results table. `08` is **not** safe to re-run on its own, because its `\copy` steps append to the raw tables without truncating them (see section 8). Re-run `02` first, or truncate the raw tables.
+**Is the ETL re-runnable?** `04`, `06`, `07` and `09` are: seeds and dimensions use `ON CONFLICT`, `07` deletes the batch's rows before reloading, and `09` truncates its results table. `05` is **not** safe to re-run on its own, because its `\copy` steps append to the raw tables without truncating them (see section 8). Re-run `02` first, or truncate the raw tables.
 
-**What does the audit trail record?** `08` inserts batch 1 and closes it as SUCCESS, and writes 7 `etl_run_log` rows (one per clean staging table, with `rows_inserted` only). `06` and `07` do not write to `etl_run_log`.
+**What does the audit trail record?** `05` inserts batch 1 and closes it as SUCCESS, and writes 7 `etl_run_log` rows (one per clean staging table, with `rows_inserted` only). `06` and `07` do not write to `etl_run_log`.
 
 **What does the Python step do?** `05_prepare_staging.py` streams the raw BTS, T-100, NOAA, FAA and reference files and writes one flat CSV per raw table, with columns in the same order as `stg_*_raw`. It never connects to a database, tags every row with `batch_id` and `source_file` (lineage), and trims every field. It uses only the standard library (`csv`, `zipfile`) so the 11.7 M flight rows stream without loading into memory.
 
@@ -112,9 +112,9 @@ Phase 2 is the implementation: three schemas (`project_staging`, `project_dw`, `
 
 **What do the checks cover?** Volume (6), referential integrity (19), business rules (3) = 28. Severity: FAIL is unacceptable, WARN is explainable but documented, INFO is an observation.
 
-**Why is there one warning?** The reconciliation check compares `fact_flight` (469,214 sampled rows) with `stg_flight_clean` (11,730,351). The gap is the documented sample, not a dropped row.
+**Why was there a warning?** The earlier run compared `fact_flight` (469,214 rows) with the full clean table. After D1/D2 the check compares against the expected 25% sample (`raw_id % 4 = 0`) and logs INFO, so the warning is gone.
 
-**Why sample?** The full 11.7 M-row join and two full-table sorts exhausted local disk (about 3 GB free). The sample is deterministic (`raw_id % 25 = 0`), has no LIMIT, preserves the monthly shape and covers all 20 months. The committed `07_fact_loads.sql` is the full-load script and no longer performs either sort.
+**Why sample?** The full 11.7 M-row join exhausted local disk. The sample is now 25% (`raw_id % 4 = 0`), has no LIMIT, preserves the monthly shape and covers all 20 months. `07_fact_loads.sql` applies the sample filter to both flight-based facts.
 
 **Which two tables are sampled?** `fact_flight` and `fact_aircraft_route`. Route demand, weather, all dimensions and clean staging are full loads.
 
@@ -196,7 +196,7 @@ WHERE date_key BETWEEN 20250701 AND 20250731;
 -- plan should touch only fact_flight_2025_07
 ```
 
-**7.8 Audit trail** (populated by `08`: one batch, 7 staging steps)
+**7.8 Audit trail** (populated by `05`: one batch, 7 staging steps)
 ```sql
 SELECT batch_id, status, started_at, finished_at FROM project_staging.etl_batch;
 SELECT step_name, target_table, rows_inserted, status
@@ -216,12 +216,12 @@ Do **not** run `99_reset_database.sql` during the demo; it drops all three schem
 | 2 | No explicit NULL-rate check among the 28 | Handout lists "Completeness: missing values" | Show query 7.6 live, or add it to `05` before the evaluation (about 5 minutes) |
 | 3 | "Remove duplicates" is not done on flights | Handout lists it as a staging transformation | Accurate answer: each flight row is its own event, so flights are not de-duplicated. Duplicates are handled where they matter: dimensions (`GROUP BY` natural key plus UNIQUE), route demand (summed), weather (averaged per hour), aircraft-route (`DISTINCT` plus `ON CONFLICT DO NOTHING`) |
 | 4 | Stale wording in docs | A careful evaluator will spot contradictions | See list below |
-| 5 | Weather condition dimension has only CLEAR / PRECIP (plus Unknown) | Design listed Clear, Rain, Snow, Fog, Storm and visibility bands | Explain it as a simplification from packed NOAA fields; weather also stays UTC, rounded to the hour |
+| 5 | Weather condition dimension has only CLEAR / PRECIP (plus Unknown) | Design listed Clear, Rain, Snow, Fog, Storm and visibility bands | Explain it as a simplification from packed NOAA fields; UTC observations are now converted to airport local time in ETL (D4) |
 | 6 | Empty `project_reporting` | Architecture in the handout ends at reporting | Say views are Phase 3; optionally add 2 simple views (monthly delay, route load factor) beforehand |
 | 7 | Proposal says one year and 15 airports | Implementation is 2025-01 to 2026-08 and 30 stations | Update the proposal wording or be ready to explain it as a deliberate upgrade |
-| 8 | Hardcoded CSV path in `08_staging_loads.sql` (`C:\Projects\DWBI-Project`) | Breaks if run on another machine | Edit the path before any live run |
-| 9 | Text standardisation is `btrim()` and type casts only | Handout example is `" lahore "` / `"LAHORE"` to `Lahore` (case standardisation) | Say source codes are already upper case; or add `upper(btrim())` for codes and `initcap()` for city and airport names in `08` before the evaluation |
-| 10 | `08` appends to raw tables on every run | A second run doubles raw rows, clean rows, rejects and audit rows | Do not re-run `08` live; if needed, re-run `02` first |
+| 8 | CSV path is now parameterized in `05_staging_loads.sql` | Earlier versions hardcoded `C:\Projects\DWBI-Project` | Run with `psql -v data_dir='./Phase1/02_Data_Pack/data/cleaned_data'`; no absolute path remains |
+| 9 | Text standardisation is `btrim()` and type casts only | Handout example is `" lahore "` / `"LAHORE"` to `Lahore` (case standardisation) | Say source codes are already upper case; or add `upper(btrim())` for codes and `initcap()` for city and airport names in `05` before the evaluation |
+| 10 | `05` appends to raw tables on every run | A second run doubles raw rows, clean rows, rejects and audit rows | Do not re-run `05` live until X6 adds a truncate; if needed, re-run `02` first |
 | 11 | Audit log covers staging only (7 rows, no `rows_read` or `rows_rejected`) | ETL is the biggest mark component | Show `etl_batch`, the 7 log rows and `stg_rejected_rows`; mention that dimension and fact steps are logged through `etl_batch_id` on each fact row |
 | 12 | `dim_weather_condition` visibility band is computed from `max(visibility_m)` per condition code | A band per condition is not meaningful, and there are only 2 real conditions (CLEAR, PRECIP) | Describe it as a simplification; do not claim it classifies visibility per observation |
 | 13 | Weather fact picks `min(weather_condition_key)` across an hour | An hour with mixed readings takes the lowest key, not the "worst" condition | Mention only if asked: it is a documented simplification |
@@ -233,8 +233,8 @@ Do **not** run `99_reset_database.sql` during the demo; it drops all three schem
 - All "19 months" wording has been corrected to **20 months** across the README, both reports, `SUBMISSION_REPORT.md` and `reference.md`. The regenerated PDFs use 20 months too.
 - Data Cleaning Report section 3.2 mentions `ON CONFLICT DO UPDATE`, but `SUBMISSION_REPORT.md` says fact loads now aggregate with `GROUP BY` instead. The generated PDF repeats the old wording. Only worth fixing if the PDF is regenerated; otherwise explain it as the original reason for the filter.
 - Data Cleaning Report section 3.3 says "first 3 characters" of the file name, but the example `KATL` is 4 characters. The script takes the text before the first underscore (`path.name.split("_")[0]`); the report should say that. The generated Cleaning Report PDF repeats the markdown wording. Answer verbally if asked.
-- The comment in `08_staging_loads.sql` (T-100 class filter) still says `ON CONFLICT DO UPDATE`; `07` now uses `GROUP BY` sums. Historical wording, safe to explain.
-- The Cleaning Report flag rule shows `cancelled = '1'`; `08` now casts to numeric first (`coalesce(nullif(btrim(cancelled),'')::numeric,0) = 1`). Historical wording, safe to explain.
+- The comment in `05_staging_loads.sql` (T-100 class filter) still says `ON CONFLICT DO UPDATE`; `07` now uses `GROUP BY` sums. Historical wording, safe to explain.
+- The Cleaning Report flag rule shows `cancelled = '1'`; `05` now casts to numeric first (`coalesce(nullif(btrim(cancelled),'')::numeric,0) = 1`). Historical wording, safe to explain.
 - The proposal lists "Python/Pandas" for ingestion and cleaning; the script uses only the standard library (`csv`, `zipfile`). Say it was a deliberate choice for streaming 11.7 M rows.
 
 ---
@@ -244,7 +244,7 @@ Do **not** run `99_reset_database.sql` during the demo; it drops all three schem
 - [x] PostgreSQL running, `aviation_dw` reachable, all 7.x queries tested (2026-11-20: all eight ran successfully; partition pruning confirmed)
 - [x] `dq_check_result` freshly populated (27 pass / 1 warn / 0 fail)
 - [ ] Both PDFs and the repo open; GitHub link works
-- [ ] Section 3 numbers memorised, especially 469,214 and 27 / 1 / 0
+- [ ] Section 3 numbers memorised, especially the 25% sample rule and target 28 / 0 / 0
 - [ ] Explanation of the sample ready in two sentences
 - [x] Fixes from section 8 applied, or answers prepared; live audit state also restored (`etl_batch` = SUCCESS, 7 `etl_run_log` rows)
-- [x] Do not re-run `08` or `99` during the demo
+- [x] Do not re-run `05` or `99` during the demo

@@ -1,9 +1,10 @@
 # Phase 2 — Data Quality Report
 
 **Project:** Null Pointers — Aviation Reliability & Performance Data Warehouse (DL3004)
-**Script:** `Phase2/05_data_quality_checks.sql`
+**Script:** `Phase2/09_data_quality_checks.sql`
 **Results table:** `project_staging.dq_check_result`
 **Status:** See section 6 for the executed results.
+**Update note:** section 6 records the earlier 1-in-25 validation run. Decision D1 raised the sample to 25% (`raw_id % 4 = 0`) and the reconciliation check now compares against that expected sample as INFO rather than WARN. Refresh the figures after the enlarged load.
 
 ---
 
@@ -84,7 +85,7 @@ a join defect rather than expected late-arriving data.
 ## 5. How to reproduce
 
 ```
-psql -d aviation_dw -f Phase2/05_data_quality_checks.sql
+psql -d aviation_dw -f Phase2/09_data_quality_checks.sql
 SELECT check_name, severity, observed, expected, passed, notes
 FROM project_staging.dq_check_result
 ORDER BY passed, check_name;
@@ -211,17 +212,19 @@ SEA, LAX each contribute ~5,720 hourly observations after hour-grain aggregation
 
 ### 6.3 Sampling method and limitation
 
-The full 11.7 M-row flight join plus two full-table sorts (`row_number()` over the
-entire clean table and `DISTINCT` over it) exhausted local disk on the validation
-machine. The committed `07_fact_loads.sql` no longer performs either sort, but the
-validation cluster still uses a deterministic systematic sample to keep the run
-short: `raw_id % 25 = 0` with **no `LIMIT`**. This yields 469,214 flight rows and
-99,950 aircraft-route rows and covers **2025-01-01 to 2026-08-31 — all 20 months
-published by the sources**. Clean staging (11,730,351 flights), all 8 dimensions,
-route demand (232,281 aggregated rows) and weather (171,225 aggregated rows) are
-loaded **in full**. The committed `07_fact_loads.sql` remains the full-load script
-for a production machine with adequate disk; the sample is a validation-only
-substitute and is the sole reason the reconciliation check warns.
+The full 11.7 M-row flight join exhausted local disk on the earlier validation
+machine, so the pipeline uses a deterministic systematic **25% sample**
+(`raw_id % 4 = 0`, **no `LIMIT`**) for both `fact_flight` (~2.93 M rows) and
+`fact_aircraft_route` (~625 k rows). It covers **2025-01-01 to 2026-08-31 — all 20
+months published by the sources**. Clean staging (11,730,351 flights), all 8
+dimensions, route demand (232,281 aggregated rows) and weather (171,225 aggregated
+rows) are loaded **in full**.
+
+**Historical validation run:** the earlier 1-in-25 sample (`raw_id % 25 = 0`)
+produced 469,214 flight rows and 99,950 aircraft-route rows. The figures in
+section 6.1–6.2 and the reconciliation WARN below come from that run; refresh them
+after the enlarged load. Under decision D1 the reconciliation check compares against
+the expected 25% sample and logs INFO, not WARN.
 
 ### 6.4 Dimension and fact row counts
 
