@@ -148,9 +148,9 @@ No hits.
 
 ## G7. Unknown members in analytics
 
-- [ ] Add `route_key <> -1` and origin/destination `airport_key <> -1` filters **inside** the reporting views.
-- [ ] Exclude `UNK-UNK` from every route ranking.
-- [ ] Add a smoke-test query to the Phase 3 SQL file.
+- [x] `Phase3/03_reporting_views.sql` filters `route_key <> -1` and both `airport_key <> -1` inside all five Gold views.
+- [x] `UNK-UNK` is excluded from `vw_route_demand_ranking` and `vw_route_reliability`.
+- [x] Smoke-test queries added to the same file; live run returned 0 rows for `UNK-UNK` and `-1` airports in every view.
 
 **Acceptance**
 
