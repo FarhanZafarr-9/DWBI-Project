@@ -108,4 +108,29 @@ the view or query it came from.
 5. Demand versus reliability
 6. Like-for-like YoY (supporting slice only)
 7. Dashboard walkthrough
-8. Limitations and caveats
+8. Limitations and caveats *(below)*
+
+---
+
+## Limitations and caveats
+
+- **Sampled flight fact.** `fact_flight` and `fact_aircraft_route` are a deterministic
+  25% sample (`raw_id % 4 = 0`). Rates, averages and shares survive sampling; raw
+  counts and sums do not. Every chart based on them is labelled as sampled.
+- **Congestion counts.** Raw `COUNT(*)` from the sampled flight fact is **never**
+  shown as flights-per-day. Hourly congestion uses
+  `project_reporting.vw_hourly_congestion_scaled`, which carries an explicit
+  `scale_factor = 4`; airport-level demand uses the full T-100
+  `departures_performed` measure via `vw_airport_demand`.
+- **Weather coverage.** NOAA ends 2025-08-27 and has no 2026 data. The weather-delay
+  view is restricted to 2025-01-01..2025-08-27; **weather YoY is impossible** with
+  these sources, so no such chart is produced.
+- **Delay-cause denominator.** Cause shares exclude cancelled and diverted flights,
+  whose delay measures are NULL by rule. The five cause minutes sum to 100% per
+  season in `vw_delay_cause_share`.
+- **Like-for-like YoY.** 2026 On-Time and T-100 stop at August, so YoY compares
+  M1–M8 only. It is a supporting slice, not the headline.
+- **FAA snapshot.** The registry is a single current extract; deregistered aircraft
+  appear only in `DEREG.txt`, so historical aircraft attributes are approximate.
+- **Unknown members.** `UNK-UNK` and other `-1` keys are filtered inside every Gold
+  view; they remain in the dimensions for audit but never appear in a ranking.

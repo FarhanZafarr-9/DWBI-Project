@@ -216,9 +216,8 @@ The row exists in the dimension but appears in no Top-N result.
 
 - [x] Convert NOAA UTC hours to airport local time in ETL via `stg_airport_raw.time_zone` → `stg_weather_clean.observation_local` (D4).
 - [x] Live load caught the 2024-12-31 boundary created by local conversion; `07_fact_loads.sql` now filters local dates to `2025-01-01`–`2026-08-31`.
-- [ ] Restrict to **2025-01-01 → 2025-08-27** — no 2026 weather exists.
-- [ ] Build `project_reporting.vw_weather_delay` joined on airport + date + hour.
-- [ ] State plainly that weather YoY is impossible with these sources.
+- [x] `vw_weather_delay` joins on airport + local date + scheduled departure hour and is restricted to **2025-01-01 → 2025-08-27**.
+- [x] Weather YoY is stated as impossible in the view header and in the report limitations; no such chart is produced.
 
 **Closes:** BR3, Q7. **Acceptance:** view returns rows with non-null join keys; one scatter/box chart can be produced from it.
 
@@ -226,8 +225,8 @@ The row exists in the dimension but appears in no Top-N result.
 
 ## X2. Delay-cause share not analysed
 
-- [ ] Build a cause-share view by season: carrier / weather / NAS / security / late aircraft.
-- [ ] Exclude cancelled and diverted rows from the **delay-minute denominator**, or state the denominator explicitly.
+- [x] `vw_delay_cause_share` gives five cause percentages by season from the delay-minute denominator.
+- [x] Cancelled and diverted rows are excluded from both numerator and denominator; the denominator is stated in the view comment.
 - [ ] Verify the source anomaly has not returned:
 
   ```sql
@@ -243,9 +242,9 @@ The row exists in the dimension but appears in no Top-N result.
 
 ## X3. Congestion counts from a 25% sample
 
-- [ ] Do **not** present raw `COUNT(*)` from sampled `fact_flight` as flights-per-day.
-- [ ] Use a documented scale factor, or `departures_performed` from `fact_route_demand` where airport-level counts are needed.
-- [ ] Add the caveat to the Business Insights limitations section.
+- [x] No raw sampled `COUNT(*)` is presented as flights-per-day.
+- [x] `vw_hourly_congestion_scaled` carries `scale_factor = 4`; `vw_airport_demand` uses full T-100 `departures_performed`.
+- [x] Added the congestion caveat to the Business Insights limitations section.
 
 **Closes:** Q6. **Acceptance:** no unscaled congestion count appears in any chart or report.
 
