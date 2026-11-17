@@ -165,7 +165,7 @@ The row exists in the dimension but appears in no Top-N result.
 ## G8. Medallion naming
 
 - [x] Added the mapping table to `README.md`.
-- [ ] Copy the mapping table into the Business Insights report.
+- [x] Copied the mapping table into `Phase3/Business_Insights_Report.md` (page 1).
 - [x] No physical tables were renamed.
 
 | Layer | Project object |
