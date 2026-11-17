@@ -186,48 +186,43 @@ WHERE airline_key = -1 OR origin_airport_key = -1
    OR dest_airport_key = -1 OR route_key = -1 OR aircraft_key = -1;
 
 -- Section 5: reconciliation against the latest batch
-DO $$
-DECLARE
-    b INT;
-    n_staging BIGINT;
-    n_fact BIGINT;
-    d_staging BIGINT;
-    d_fact BIGINT;
-BEGIN
-    SELECT max(batch_id) INTO b FROM project_staging.etl_batch;
-    IF b IS NOT NULL THEN
-        -- D1/D2: compare against the expected 25% sample, not the full clean table.
-        SELECT count(*) INTO n_staging
-        FROM project_staging.stg_flight_clean
-        WHERE batch_id = b AND raw_id % 4 = 0;
-        SELECT count(*) INTO n_fact
-        FROM project_dw.fact_flight WHERE etl_batch_id = b;
+-- No variables or DO block: one CTE per source, two INSERT rows.
+WITH batch AS (
+    SELECT max(batch_id) AS batch_id
+    FROM project_staging.etl_batch
+),
+staging AS (
+    -- D1/D2: compare against the expected 25% sample, not the full clean table.
+    SELECT count(*) AS n_staging,
+           coalesce(sum(distance_miles), 0)::bigint AS d_staging
+    FROM project_staging.stg_flight_clean
+    WHERE batch_id = (SELECT batch_id FROM batch)
+      AND raw_id % 4 = 0
+),
+fact AS (
+    -- G2: reconcile a measure, not just row counts. Distance is additive and
+    -- survives the deterministic sample, so the totals must agree.
+    SELECT count(*) AS n_fact,
+           coalesce(sum(distance_miles), 0)::bigint AS d_fact
+    FROM project_dw.fact_flight
+    WHERE etl_batch_id = (SELECT batch_id FROM batch)
+)
+INSERT INTO project_staging.dq_check_result
+    (check_name, severity, observed, expected, passed, notes)
 
-        INSERT INTO project_staging.dq_check_result
-            (check_name, severity, observed, expected, passed, notes)
-        VALUES (
-            'flight reconciliation batch ' || b, 'INFO', n_fact, n_staging,
-            n_fact = n_staging,
-            'Fact rows versus expected 25% sample of clean staging (raw_id % 4 = 0)'
-        );
+SELECT 'flight reconciliation batch ' || batch_id, 'INFO',
+       n_fact, n_staging, n_fact = n_staging,
+       'Fact rows versus expected 25% sample of clean staging (raw_id % 4 = 0)'
+FROM batch, staging, fact
+WHERE batch_id IS NOT NULL
 
-        -- G2: reconcile a measure, not just row counts. Distance is an additive
-        -- measure that survives the deterministic sample, so totals must agree.
-        SELECT coalesce(sum(distance_miles), 0) INTO d_staging
-        FROM project_staging.stg_flight_clean
-        WHERE batch_id = b AND raw_id % 4 = 0;
-        SELECT coalesce(sum(distance_miles), 0) INTO d_fact
-        FROM project_dw.fact_flight WHERE etl_batch_id = b;
+UNION ALL
 
-        INSERT INTO project_staging.dq_check_result
-            (check_name, severity, observed, expected, passed, notes)
-        VALUES (
-            'distance reconciliation batch ' || b, 'FAIL', d_fact, d_staging,
-            d_fact = d_staging,
-            'Sum of distance_miles: fact versus expected 25% sample of clean staging'
-        );
-    END IF;
-END $$;
+SELECT 'distance reconciliation batch ' || batch_id, 'FAIL',
+       d_fact, d_staging, d_fact = d_staging,
+       'Sum of distance_miles: fact versus expected 25% sample of clean staging'
+FROM batch, staging, fact
+WHERE batch_id IS NOT NULL;
 
 -- Inspect results with:
 -- SELECT check_name, severity, observed, expected, passed, notes
