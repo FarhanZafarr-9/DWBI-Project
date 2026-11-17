@@ -1,0 +1,327 @@
+# Phase 2 Gap Closure Checklist
+
+**DL3004 Final Project | Team: Null Pointers**
+**Source:** `New Files/Phase2_Gaps_and_Phase3_Plan.md` (G1–G10) + additional gaps found in project review (X1–X6)
+**Last updated:** 2026-11-27
+
+> **Overall definition of done:** a fresh database loads by running scripts in plain numeric order; DQ shows 28/28 pass or an explicitly documented INFO instead of a warning; no absolute paths remain in tracked scripts; reporting views exclude Unknown members; YoY compares Jan–Aug only; and every Phase 3 deliverable still answers the core question — *which factors drive delays, and what does that cost?*
+
+## Status key
+
+| Mark | Meaning |
+|---|---|
+| `[ ]` | Not started |
+| `[~]` | In progress |
+| `[x]` | Done **and** verified — add date + evidence in the note |
+
+Owner column is intentionally blank — assign names before starting.
+
+---
+
+## 0. Summary
+
+| ID | Gap | Priority | Owner | Status |
+|---|---|---|---|---|
+| G1 | `fact_flight` and `fact_aircraft_route` are sampled (now 25%) | High | | `[~]` |
+| G2 | Reconciliation check warns because of the sample | High | | `[~]` |
+| G3 | No un-indexed / non-partitioned performance baseline | High | | `[ ]` |
+| G4 | DQ script numbered `05` but must run last | Medium | | `[~]` |
+| G5 | Python ETL lives under `Phase1/`, not `Phase2/` | Medium | | `[ ]` |
+| G6 | Hardcoded CSV path in staging load script | Medium | | `[x]` |
+| G7 | `-1` / `UNK-UNK` members pollute rankings | Medium | | `[ ]` |
+| G8 | Medallion naming not stated (Bronze/Silver/Gold) | Medium | | `[~]` |
+| G9 | Hierarchies for ROLLUP / DAX not verified | Medium | | `[ ]` |
+| G10 | No revenue/customer measure — KPI mapping needed | Decision | | `[x]` |
+| X1 | Weather → delay join not built (UTC vs local, 2025 only) | High | | `[~]` |
+| X2 | Delay-cause share not analysed; cancelled NULL denominator | High | | `[ ]` |
+| X3 | Congestion counts from 25% sample understate volume ~4× | Medium | | `[ ]` |
+| X4 | Script numbering still wrong for staging vs dims/facts | High | | `[~]` |
+| X5 | Documentation drift from submitted Phase 1 scope | Medium | | `[~]` |
+| X6 | Audit trail / re-run gaps (`06`, `07`, `08`) | Low | | `[ ]` |
+
+---
+
+# Part A — Gaps from the Phase 3 plan
+
+## G1. Sampled fact tables — now 25%, not 1-in-25
+
+- [x] Decide and record: **25% documented sample** (D1).
+- [ ] If full load: insert 20 monthly batches into the existing partitions, `COMMIT` + `VACUUM` between batches. *(Not applicable to D1.)*
+- [x] Sample raised to 25%: `raw_id % 4 = 0` (~2.93 M rows) in `07_fact_loads.sql` (D1).
+- [x] Applied the same decision to `fact_aircraft_route` (~625 k rows).
+- [ ] Record final row counts in `SUBMISSION_REPORT.md` after the enlarged load.
+
+**Acceptance**
+
+```sql
+SELECT COUNT(*) AS fact_flight_rows FROM project_dw.fact_flight;
+SELECT COUNT(*) AS clean_flight_rows FROM project_staging.stg_flight_clean;
+```
+
+Counts match the documented decision (full = 11,730,351, or the stated sample). G2 passes without a warning.
+
+**Note:** rates and averages survive sampling; raw counts and sums do not. State this in every chart caption.
+
+---
+
+## G2. Reconciliation warning
+
+- [x] Changed the check to compare against the expected 25% sample (`raw_id % 4 = 0`) and set severity to INFO.
+- [ ] Add a second accuracy check on a measure — total distance or total passengers — staging vs DW.
+- [ ] Re-run DQ and confirm no unexplained WARN.
+
+**Acceptance**
+
+```sql
+SELECT check_name, severity, observed, expected, passed
+FROM project_staging.dq_check_result
+ORDER BY passed, check_name;
+```
+
+28/28 pass, or the sample note is a documented INFO row rather than a warning.
+
+---
+
+## G3. Performance baseline
+
+- [ ] `CREATE SCHEMA project_perf;`
+- [ ] `CREATE TABLE project_perf.fact_flight_plain AS SELECT * FROM project_dw.fact_flight;`
+- [ ] `ANALYZE project_perf.fact_flight_plain;`
+- [ ] Keep this copy out of DQ and FK checks.
+
+**Acceptance**
+
+```sql
+SELECT (SELECT COUNT(*) FROM project_perf.fact_flight_plain) AS plain,
+       (SELECT COUNT(*) FROM project_dw.fact_flight) AS partitioned;
+```
+
+Both counts equal. Baseline is used for every "before" `EXPLAIN ANALYZE`.
+
+---
+
+## G4. DQ script number
+
+- [x] Renamed `Phase2/05_data_quality_checks.sql` → `Phase2/09_data_quality_checks.sql` (D3).
+- [x] Coordinated with **X4** — full renumber completed (D3).
+- [x] Updated run-order references in: `README.md`, `Phase2/README.md`, `PROJECT_CONTEXT.md`, `SUBMISSION_REPORT.md`, `PHASE2_EVALUATION_PREP.md`, both PDF reports.
+
+**Acceptance:** a fresh run in filename order completes without hitting DQ before data exists.
+
+---
+
+## G5. ETL script location
+
+- [ ] Move/copy `Phase1/02_Data_Pack/scripts/05_prepare_staging.py` → `Phase2/etl_python/`.
+- [ ] Leave download/build scripts (`00`–`04`) under `Phase1/02_Data_Pack/scripts/`.
+- [ ] Update commands in `README.md`, `PROJECT_CONTEXT.md`, `Phase2/README.md`, `PHASE2_EVALUATION_PREP.md`.
+
+**Acceptance:** the documented Python command works from the repo root.
+
+---
+
+## G6. Hardcoded CSV path
+
+- [x] Replaced the absolute CSV path in `05_staging_loads.sql` with a psql variable:
+
+  ```sql
+  \set data_dir './Phase1/02_Data_Pack/data/cleaned_data'
+  \copy project_staging.stg_flight_raw FROM :'data_dir'/stg_flight_raw.csv WITH (FORMAT csv, HEADER true)
+  ```
+
+- [x] Documented `psql -v data_dir=...` in `README.md` and `Phase2/README.md`.
+- [x] Grepped scripts for absolute paths — no hits after the relative default above.
+
+**Acceptance**
+
+```powershell
+git grep -n -F 'C:\Projects' -- '*.sql'
+git grep -n -F '/home/' -- '*.sql'
+```
+
+No hits.
+
+---
+
+## G7. Unknown members in analytics
+
+- [ ] Add `route_key <> -1` and origin/destination `airport_key <> -1` filters **inside** the reporting views.
+- [ ] Exclude `UNK-UNK` from every route ranking.
+- [ ] Add a smoke-test query to the Phase 3 SQL file.
+
+**Acceptance**
+
+```sql
+SELECT route_key, route_name FROM project_dw.dim_route WHERE route_name = 'UNK-UNK';
+```
+
+The row exists in the dimension but appears in no Top-N result.
+
+---
+
+## G8. Medallion naming
+
+- [x] Added the mapping table to `README.md`.
+- [ ] Copy the mapping table into the Business Insights report.
+- [x] No physical tables were renamed.
+
+| Layer | Project object |
+|---|---|
+| Bronze (raw) | `project_staging.stg_*_raw` |
+| Quality gate / quarantine | `stg_rejected_rows`, `dq_check_result` |
+| Silver (clean) | `project_staging.stg_*_clean` |
+| Dimensional DW | `project_dw` — 8 dimensions, 4 facts |
+| Gold (marts) | `project_reporting` — views and materialized views |
+| Audit | `etl_batch`, `etl_run_log` |
+
+**Acceptance:** mapping present in both places.
+
+---
+
+## G9. Hierarchies
+
+- [ ] Verify these columns exist and are populated:
+  - `dim_date`: `year`, `quarter`, `month`, `month_name`, `week_of_year`, `is_holiday`, `season`
+  - `dim_airport`: `region`, `state`, `city`, `airport_name`, `iata_code`
+  - `dim_airline`: `airline_name`, `carrier_code`
+  - `dim_route`: `origin_code`, `dest_code`, `route_name`, `distance_band`
+- [ ] Run one `ROLLUP` smoke test (State → Airport) and one `CUBE` (Airline × Season).
+- [ ] If anything is missing, `ALTER TABLE` + backfill **before** writing Phase 3 SQL.
+
+**Acceptance:** both queries run and produce labelled subtotal rows.
+
+---
+
+## G10. KPI mapping decision
+
+- [x] Team-defined mapping adopted (D2 — no separate instructor sign-off needed):
+
+| Handout KPI | Project equivalent |
+|---|---|
+| Revenue | Passengers / seats from `fact_route_demand` |
+| Orders | Flights operated — `COUNT(*)` from `fact_flight` |
+| Customers | Distinct routes or airports served |
+| Channel | Airline or Season |
+| Product → Category → Region | Route → Airport → State |
+
+- [ ] Put the agreed table on page 1 of the Business Insights report.
+- [ ] Use identical names in the Power BI model.
+
+**Acceptance:** written confirmation recorded in `PROJECT_CONTEXT.md` or the report.
+
+---
+
+# Part B — Additional gaps from project review
+
+## X1. Weather → delay join not built
+
+- [x] Convert NOAA UTC hours to airport local time in ETL via `stg_airport_raw.time_zone` → `stg_weather_clean.observation_local` (D4).
+- [ ] Restrict to **2025-01-01 → 2025-08-27** — no 2026 weather exists.
+- [ ] Build `project_reporting.vw_weather_delay` joined on airport + date + hour.
+- [ ] State plainly that weather YoY is impossible with these sources.
+
+**Closes:** BR3, Q7. **Acceptance:** view returns rows with non-null join keys; one scatter/box chart can be produced from it.
+
+---
+
+## X2. Delay-cause share not analysed
+
+- [ ] Build a cause-share view by season: carrier / weather / NAS / security / late aircraft.
+- [ ] Exclude cancelled and diverted rows from the **delay-minute denominator**, or state the denominator explicitly.
+- [ ] Verify the source anomaly has not returned:
+
+  ```sql
+  SELECT COUNT(*) AS bad_cancelled
+  FROM project_dw.fact_flight
+  WHERE is_cancelled
+    AND (dep_delay_min IS NOT NULL OR arr_delay_min IS NOT NULL);
+  ```
+
+**Closes:** BR2, Q4. **Acceptance:** result above is `0`; five cause shares sum to 100% per season.
+
+---
+
+## X3. Congestion counts from a 25% sample
+
+- [ ] Do **not** present raw `COUNT(*)` from sampled `fact_flight` as flights-per-day.
+- [ ] Use a documented scale factor, or `departures_performed` from `fact_route_demand` where airport-level counts are needed.
+- [ ] Add the caveat to the Business Insights limitations section.
+
+**Closes:** Q6. **Acceptance:** no unscaled congestion count appears in any chart or report.
+
+---
+
+## X4. Script numbering still wrong beyond G4
+
+Renaming only the DQ script leaves this numeric order: `00, 01, 02, 03, 04, 06, 07, 08, 09` — dimensions and facts still load **before** staging.
+
+- [x] Renumbered staging loads: `08_staging_loads.sql` → `05_staging_loads.sql` (D3).
+- [x] Kept `06_dimension_loads.sql` and `07_fact_loads.sql`.
+- [x] Kept DQ as `09_data_quality_checks.sql` (G4).
+- [x] Resulting order: `00 → 01 → 02 → 03 → 04 → 05 → 06 → 07 → 09` (then Python between `04` and `05`).
+- [x] Updated every run-order diagram and command list.
+- [ ] Verify with a fresh database run in plain filename order (no `psql` on this machine).
+
+**Acceptance:** numeric order == documented run order. Coordinate with G4 and G6 before renaming.
+
+---
+
+## X5. Documentation drift from submitted Phase 1
+
+- [x] Added an **errata / change log** section to `PROJECT_CONTEXT.md` and `reference.md` covering:
+  - one year → 2025 + 2026 Jan–Aug;
+  - 15 weather airports → 30 stations;
+  - schema `dw` → `project_staging` / `project_dw` / `project_reporting`;
+  - "no multi-year trends" → like-for-like YoY as a documented extension.
+- [x] Do **not** rewrite the submitted Phase 1 PDFs.
+- [ ] Keep YoY as a supporting slice, not the headline; restate the thesis as *factors → delays → passenger impact* in the Phase 3 report.
+
+**Acceptance:** an evaluator can reconcile Phase 1 intent with Phase 2 delivery in one place.
+
+---
+
+## X6. Audit trail / re-run gaps
+
+- [ ] Make `06` and `07` write `etl_run_log` rows, or document why they do not.
+- [ ] Make `05` truncate raw staging before `\copy`, or document the exact re-run procedure.
+- [ ] Reconcile rows read → inserted → rejected in at least one report.
+
+**Acceptance:** re-running the pipeline twice does not double-count rows.
+
+---
+
+# Part C — Decisions that gate the rest
+
+| ID | Decision | Chosen outcome | Blocks | Status |
+|---|---|---|---|---|
+| D1 | Full fact load or larger documented sample (G1) | **25% sample** — `raw_id % 4 = 0`, ~2.93 M flight rows | G2, G3, indexing report | `[x]` |
+| D2 | KPI mapping (G10) | **Team-defined mapping** — Passengers→Revenue, Flights→Orders, Routes/Airports→Customers, Airline/Season→Channel | Power BI page 1, insights report | `[x]` |
+| D3 | Scope of script renumbering (X4 + G4) | **Full renumber** — `08`→`05`, DQ→`09`; numeric order now matches run order | G5, G6, all docs | `[x]` |
+| D4 | Weather local-time conversion method (X1) | **Pre-convert in ETL** — `stg_weather_clean.observation_local` populated in `05_staging_loads.sql` | Q7 view and chart | `[x]` |
+
+---
+
+# Part D — Order of work
+
+| Step | Tasks | Depends on |
+|---:|---|---|
+| 1 | D1–D4 decisions | — |
+| 2 | X4 + G4 + G5 + G6 — script hygiene and renames | D3 |
+| 3 | G1 + G2 + G3 — data, reconciliation, baseline | D1 |
+| 4 | G7 + G8 + G9 + X5 — analytics safety and docs | 2 |
+| 5 | X1 + X2 + X3 — the factor analyses | 3, 4, D4 |
+| 6 | G10 — KPI mapping into reports | D2 |
+| 7 | Phase 3 B3 views → B1/B2 SQL → B4 indexing → B5 Power BI → B6 insights → B7 presentation | 5, 6 |
+
+Steps 5–8 in the original plan can then run in parallel across team members, because the views and decisions are settled first.
+
+---
+
+## North star
+
+After every box is ticked, the deliverables should still answer the original defense in this order:
+
+1. **The effect** — delays and cancellations vary by time and place (Q1, Q6).
+2. **The causes** — carrier, NAS/security/late aircraft, schedule, congestion, weather, aircraft (Q2–Q5, Q7, Q10).
+3. **The consequence** — demand, load factor and high-demand/low-reliability routes (Q8, Q9).
+4. **The context** — like-for-like Jan–Aug YoY, clearly labelled as supporting evidence rather than the story.
