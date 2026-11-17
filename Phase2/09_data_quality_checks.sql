@@ -94,6 +94,15 @@ FROM project_dw.fact_flight
 WHERE is_cancelled
   AND (dep_delay_min IS NOT NULL OR arr_delay_min IS NOT NULL);
 
+-- Guard against a vacuous pass above: if every delay measure is NULL the
+-- cancelled-flight rule passes even though the numeric transform is broken.
+INSERT INTO project_staging.dq_check_result
+    (check_name, severity, observed, expected, passed, notes)
+SELECT 'active flights missing dep_delay', 'FAIL', count(*), 0,
+       count(*) = 0, 'Every non-cancelled flight must carry a departure delay value'
+FROM project_dw.fact_flight
+WHERE NOT is_cancelled AND dep_delay_min IS NULL;
+
 INSERT INTO project_staging.dq_check_result
     (check_name, severity, observed, expected, passed, notes)
 SELECT 'unknown member usage', 'INFO', count(*), NULL, TRUE,
@@ -108,6 +117,8 @@ DECLARE
     b INT;
     n_staging BIGINT;
     n_fact BIGINT;
+    d_staging BIGINT;
+    d_fact BIGINT;
 BEGIN
     SELECT max(batch_id) INTO b FROM project_staging.etl_batch;
     IF b IS NOT NULL THEN
@@ -124,6 +135,22 @@ BEGIN
             'flight reconciliation batch ' || b, 'INFO', n_fact, n_staging,
             n_fact = n_staging,
             'Fact rows versus expected 25% sample of clean staging (raw_id % 4 = 0)'
+        );
+
+        -- G2: reconcile a measure, not just row counts. Distance is an additive
+        -- measure that survives the deterministic sample, so totals must agree.
+        SELECT coalesce(sum(distance_miles), 0) INTO d_staging
+        FROM project_staging.stg_flight_clean
+        WHERE batch_id = b AND raw_id % 4 = 0;
+        SELECT coalesce(sum(distance_miles), 0) INTO d_fact
+        FROM project_dw.fact_flight WHERE etl_batch_id = b;
+
+        INSERT INTO project_staging.dq_check_result
+            (check_name, severity, observed, expected, passed, notes)
+        VALUES (
+            'distance reconciliation batch ' || b, 'FAIL', d_fact, d_staging,
+            d_fact = d_staging,
+            'Sum of distance_miles: fact versus expected 25% sample of clean staging'
         );
     END IF;
 END $$;

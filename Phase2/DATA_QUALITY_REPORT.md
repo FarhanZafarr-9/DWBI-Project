@@ -52,8 +52,10 @@ a join defect rather than expected late-arriving data.
 | Check | Severity | Rule |
 |---|---|---|
 | `cancelled flights with delay minutes` | `FAIL` | Cancelled flights must not carry departure or arrival delay measures |
+| `active flights missing dep_delay` | `FAIL` | Every non-cancelled flight must carry a delay measure (prevents a vacuous pass above) |
 | `unknown member usage` | `INFO` | Count of facts mapped to surrogate key `-1`; inspect if high |
-| `flight reconciliation batch <n>` | `WARN` | `fact_flight` rows for the latest batch must equal `stg_flight_clean` rows for that batch |
+| `flight reconciliation batch <n>` | `INFO` | `fact_flight` rows for the latest batch must equal the expected 25% sample of `stg_flight_clean` (`raw_id % 4 = 0`) |
+| `distance reconciliation batch <n>` | `FAIL` | Sum of `distance_miles` in the fact must equal the same 25% sample in clean staging |
 
 ---
 
@@ -63,8 +65,14 @@ a join defect rather than expected late-arriving data.
 - `WARN` means a discrepancy that may be explainable (for example a fact-load
   deduplication) but must be documented.
 - `INFO` is an observation, not a defect.
-- The reconciliation check is the strongest end-to-end control: it proves that
-  every cleaned flight row reached the fact table.
+- The row-count reconciliation is the strongest end-to-end control: it proves
+  that every cleaned flight row in the 25% sample reached the fact table.
+- The distance reconciliation extends that proof from row counts to an additive
+  measure, so a load that drops or duplicates distance cannot pass on counts alone.
+- The `active flights missing dep_delay` check exists because BTS exports numbers
+  with two decimals (`-3.00`). An integer-only regex silently nulled every delay;
+  the cancelled-flight rule then passed vacuously. Both the transform and the
+  guard check are now in place.
 
 ---
 

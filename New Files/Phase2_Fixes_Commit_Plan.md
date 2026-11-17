@@ -18,7 +18,7 @@
 | 4 | `fix(phase2): use repo-relative CSV paths` | G6 | **Yes** | Zoraiz Rizwan |
 | 5 | `feat(phase2): add plain performance baseline copy` | G3 | **Partly** — sample only | Muhammad Zuraiz Anjum |
 | 6 | `fix(phase2): apply flight fact load decision` | G1 | **Yes** — 25% sample (`raw_id % 4 = 0`) applied in `07_fact_loads.sql` | **Farhan** (2/2) |
-| 7 | `fix(phase2): correct reconciliation check and add measure check` | G2 | **Yes** | Haris Hassaan |
+| 7 | `fix(phase2): correct reconciliation check and add measure check` | G2 | **Yes** — also recovers delay measures dropped by an integer-only regex | Haris Hassaan |
 | 8 | `fix(phase2): complete audit log and re-run safety` | X6 | **Yes** | Zoraiz Rizwan |
 | 9 | `docs(phase2): add medallion layer mapping` | G8 | **Yes** | Haris Hassaan |
 | 10 | `docs(phase2): add scope errata and thesis note` | X5 | **Yes** | Muhammad Zuraiz Anjum |

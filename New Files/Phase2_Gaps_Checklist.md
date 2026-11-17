@@ -67,8 +67,10 @@ Counts match the documented decision (full = 11,730,351, or the stated sample). 
 ## G2. Reconciliation warning
 
 - [x] Changed the check to compare against the expected 25% sample (`raw_id % 4 = 0`) and set severity to INFO.
-- [ ] Add a second accuracy check on a measure — total distance or total passengers — staging vs DW.
-- [ ] Re-run DQ and confirm no unexplained WARN.
+- [x] Added a distance reconciliation check: sum of `distance_miles`, fact vs the same 25% staging sample.
+- [x] Added `active flights missing dep_delay` so the cancelled-flight rule cannot pass vacuously when every measure is NULL.
+- [x] Fixed the flight numeric transform in `05_staging_loads.sql`: BTS exports `-3.00` / `23.00`, which the old integer-only regex discarded.
+- [ ] Confirm live DQ results after the reload.
 
 **Acceptance**
 
