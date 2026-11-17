@@ -162,7 +162,7 @@ Requires PostgreSQL 18 and psql. All scripts are re-runnable.
 
 ```bash
 pip install -r Phase1/02_Data_Pack/requirements.txt
-python Phase1/02_Data_Pack/scripts/05_prepare_staging.py --batch-id 1
+python Phase2/etl_python/05_prepare_staging.py --batch-id 1
 psql -d aviation_dw -v data_dir='./Phase1/02_Data_Pack/data/cleaned_data' -f Phase2/05_staging_loads.sql
 ```
 
@@ -172,7 +172,7 @@ Full script order:
 flowchart LR
     A["00 + 01<br/>database + schemas"] --> B["02 + 03<br/>staging + DW tables"]
     B --> C["04<br/>seed -1 members"]
-    C --> D["Python 05_prepare_staging.py<br/>flat raw CSVs"]
+    C --> D["Python Phase2/etl_python/05_prepare_staging.py<br/>flat raw CSVs"]
     D --> E["05_staging_loads.sql<br/>raw → clean"]
     E --> F["06_dimension_loads.sql"]
     F --> G["07_fact_loads.sql"]

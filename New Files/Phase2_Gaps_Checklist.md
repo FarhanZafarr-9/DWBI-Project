@@ -26,7 +26,7 @@ Owner column is intentionally blank — assign names before starting.
 | G2 | Reconciliation check warns because of the sample | High | | `[~]` |
 | G3 | No un-indexed / non-partitioned performance baseline | High | | `[ ]` |
 | G4 | DQ script numbered `05` but must run last | Medium | | `[~]` |
-| G5 | Python ETL lives under `Phase1/`, not `Phase2/` | Medium | | `[ ]` |
+| G5 | Python ETL lives under `Phase1/`, not `Phase2/` | Medium | | `[x]` |
 | G6 | Hardcoded CSV path in staging load script | Medium | | `[x]` |
 | G7 | `-1` / `UNK-UNK` members pollute rankings | Medium | | `[ ]` |
 | G8 | Medallion naming not stated (Bronze/Silver/Gold) | Medium | | `[~]` |
@@ -112,9 +112,10 @@ Both counts equal. Baseline is used for every "before" `EXPLAIN ANALYZE`.
 
 ## G5. ETL script location
 
-- [ ] Move/copy `Phase1/02_Data_Pack/scripts/05_prepare_staging.py` → `Phase2/etl_python/`.
-- [ ] Leave download/build scripts (`00`–`04`) under `Phase1/02_Data_Pack/scripts/`.
-- [ ] Update commands in `README.md`, `PROJECT_CONTEXT.md`, `Phase2/README.md`, `PHASE2_EVALUATION_PREP.md`.
+- [x] Moved `Phase1/02_Data_Pack/scripts/05_prepare_staging.py` → `Phase2/etl_python/`.
+- [x] Left download/build scripts (`00`–`04`) under `Phase1/02_Data_Pack/scripts/`.
+- [x] Updated commands in `README.md`, `PROJECT_CONTEXT.md`, `Phase2/README.md`, `PHASE2_EVALUATION_PREP.md`, `Phase2/05_staging_loads.sql` and `Phase2/DATA_CLEANING_REPORT.md`.
+- [x] Rebased the script's data paths on the repo root so it still reads `Phase1/02_Data_Pack/data`.
 
 **Acceptance:** the documented Python command works from the repo root.
 

@@ -48,9 +48,10 @@ DWBI-Project/
 │       ├── VERIFICATION_REPORT.md
 │       ├── BONUS_TECH_FEASIBILITY.md
 │       ├── requirements.txt
-│       ├── scripts/                    # 00-04 download/build/verify, 05_prepare_staging.py
+│       ├── scripts/                    # 00-04 download/build/verify only
 │       └── data/                       # reference/ (seeded), raw_data/ (gitignored), cleaned_data/
 └── Phase2/
+    ├── etl_python/                     # 05_prepare_staging.py (flat CSV builder)
     ├── 00_create_database.sql          # CREATE DATABASE aviation_dw
     ├── 01_create_schemas.sql           # project_staging, project_dw, project_reporting
     ├── 02_staging_tables.sql           # etl_batch, etl_run_log, stg_rejected_rows + staging tables
@@ -64,7 +65,7 @@ DWBI-Project/
     └── DATA_*_REPORT.md / Data_*_Report.pdf   # cleaning and DQ reports
 ```
 
-Run order: Python `05_prepare_staging.py` after `04`, then SQL `00` → `01` → `02` →
+Run order: Python `Phase2/etl_python/05_prepare_staging.py` after `04`, then SQL `00` → `01` → `02` →
 `03` → `04` → `05` → `06` → `07` → `09`. Filename order now equals run order;
 `99` is a teardown script only. See `Phase2/README.md`.
 Python data pack: `pip install -r Phase1/02_Data_Pack/requirements.txt`, then `python scripts/01_download_data.py all`, then `python scripts/02_verify_data.py`. T-100 is manual (`... t100` prints the steps).

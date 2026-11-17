@@ -2,7 +2,7 @@
 
 **Project:** Null Pointers — Aviation Reliability & Performance Data Warehouse (DL3004)
 **Scope:** Phase 1 raw sources → `project_staging` raw → `project_staging` clean
-**Scripts:** `Phase1/02_Data_Pack/scripts/05_prepare_staging.py`, `Phase2/05_staging_loads.sql`
+**Scripts:** `Phase2/etl_python/05_prepare_staging.py`, `Phase2/05_staging_loads.sql`
 **Status:** See the results table at the end of this document.
 **Update note (D4):** NOAA observations are converted from UTC to airport local time during `05_staging_loads.sql` and stored in `stg_weather_clean.observation_local`; the weather fact now uses that local hour.
 

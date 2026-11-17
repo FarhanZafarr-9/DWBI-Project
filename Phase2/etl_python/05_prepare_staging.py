@@ -6,8 +6,10 @@ so Phase2/05_staging_loads.sql can load them with psql \\copy.
 
 This script never connects to a database.
 
-Usage:
-    python scripts/05_prepare_staging.py --batch-id 1
+Usage (from the repo root):
+    python Phase2/etl_python/05_prepare_staging.py --batch-id 1
+
+Paths still point at Phase1/02_Data_Pack/data; only the script location moved.
 """
 
 import argparse
@@ -17,7 +19,8 @@ import pathlib
 import re
 import zipfile
 
-BASE = pathlib.Path(__file__).resolve().parents[1]
+# parents[2] is the repo root; the data pack remains under Phase1.
+BASE = pathlib.Path(__file__).resolve().parents[2] / "Phase1" / "02_Data_Pack"
 RAW = BASE / "data" / "raw_data"
 REF = BASE / "data" / "reference"
 OUT = BASE / "data" / "cleaned_data"

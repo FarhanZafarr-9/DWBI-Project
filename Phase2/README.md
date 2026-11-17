@@ -25,7 +25,7 @@ Filename order now matches run order: `05` loads staging, `06`/`07` load the DW,
 The raw source files are gitignored and large. Generate the flat CSVs first:
 
 ```
-python Phase1/02_Data_Pack/scripts/05_prepare_staging.py --batch-id 1
+python Phase2/etl_python/05_prepare_staging.py --batch-id 1
 ```
 
 That writes eight `stg_*_raw.csv` files into `Phase1/02_Data_Pack/data/cleaned_data/`.

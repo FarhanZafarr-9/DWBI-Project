@@ -94,7 +94,7 @@ Phase 2 is the implementation: three schemas (`project_staging`, `project_dw`, `
 
 **What does the audit trail record?** `05` inserts batch 1 and closes it as SUCCESS, and writes 7 `etl_run_log` rows (one per clean staging table, with `rows_inserted` only). `06` and `07` do not write to `etl_run_log`.
 
-**What does the Python step do?** `05_prepare_staging.py` streams the raw BTS, T-100, NOAA, FAA and reference files and writes one flat CSV per raw table, with columns in the same order as `stg_*_raw`. It never connects to a database, tags every row with `batch_id` and `source_file` (lineage), and trims every field. It uses only the standard library (`csv`, `zipfile`) so the 11.7 M flight rows stream without loading into memory.
+**What does the Python step do?** `Phase2/etl_python/05_prepare_staging.py` streams the raw BTS, T-100, NOAA, FAA and reference files and writes one flat CSV per raw table, with columns in the same order as `stg_*_raw`. It never connects to a database, tags every row with `batch_id` and `source_file` (lineage), and trims every field. It uses only the standard library (`csv`, `zipfile`) so the 11.7 M flight rows stream without loading into memory.
 
 **Where do airline names come from?** A hardcoded dictionary of 16 carriers in the script; carrier codes seen in the On-Time files are written out, and any code missing from the dictionary falls back to the code itself as the name.
 

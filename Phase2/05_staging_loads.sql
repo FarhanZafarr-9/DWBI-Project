@@ -1,6 +1,6 @@
 -- Section 0: how to run
 -- Run order: 00 -> 01 -> 02 -> 03 -> 04 -> 05 -> 06 -> 07 -> 09 -> (99 to reset)
--- Prerequisite: python Phase1/02_Data_Pack/scripts/05_prepare_staging.py --batch-id 1
+-- Prerequisite: python Phase2/etl_python/05_prepare_staging.py --batch-id 1
 -- This file uses psql \copy (client-side), so run it with psql, not pgAdmin:
 --   psql -d aviation_dw -v data_dir='./Phase1/02_Data_Pack/data/cleaned_data' -f Phase2/05_staging_loads.sql
 -- Override -v data_dir for a different checkout location.
