@@ -146,4 +146,17 @@ BEGIN
     WHERE s.batch_id = b
       AND s.raw_id % 4 = 0
     ON CONFLICT (date_key, aircraft_key, route_key, airline_key) DO NOTHING;
+
+    -- Audit log: each fact deletes then reloads its batch, so the logged count
+    -- is exactly the number of rows written by this run.
+    INSERT INTO project_staging.etl_run_log
+        (batch_id, step_name, target_table, rows_inserted, status, finished_at)
+    SELECT b, 'load fact_flight', 'project_dw.fact_flight', count(*), 'SUCCESS', now()
+    FROM project_dw.fact_flight WHERE etl_batch_id = b
+    UNION ALL SELECT b, 'load fact_route_demand', 'project_dw.fact_route_demand', count(*), 'SUCCESS', now()
+    FROM project_dw.fact_route_demand WHERE etl_batch_id = b
+    UNION ALL SELECT b, 'load fact_airport_weather', 'project_dw.fact_airport_weather', count(*), 'SUCCESS', now()
+    FROM project_dw.fact_airport_weather WHERE etl_batch_id = b
+    UNION ALL SELECT b, 'load fact_aircraft_route', 'project_dw.fact_aircraft_route', count(*), 'SUCCESS', now()
+    FROM project_dw.fact_aircraft_route WHERE etl_batch_id = b;
 END $$;

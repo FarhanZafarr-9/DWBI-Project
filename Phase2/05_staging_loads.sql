@@ -6,6 +6,9 @@
 -- Run psql from the repo root; the CSV paths below are relative to it.
 -- psql does not substitute variables inside \copy arguments, so no -v data_dir is used.
 -- Batch 1 is the full 2025 + 2026 load; use another id for a later run.
+-- Re-run safety: raw staging is truncated with RESTART IDENTITY before \copy,
+-- and each downstream load deletes its own batch rows first. Running the whole
+-- sequence twice is therefore idempotent and preserves the raw_id % 4 sample.
 
 -- Section 1: ETL batch
 INSERT INTO project_staging.etl_batch (batch_id, notes)
@@ -14,6 +17,19 @@ VALUES (1, 'Full load of 2025 and 2026 sources')
 ON CONFLICT (batch_id) DO NOTHING;
 
 -- Section 2: raw files -> raw staging (flat CSVs from 05_prepare_staging.py)
+-- Re-runnable: clear raw staging first, otherwise \copy appends and a second
+-- run doubles every downstream count. RESTART IDENTITY keeps raw_id stable so
+-- the deterministic raw_id % 4 sample selects the same rows on every run.
+TRUNCATE TABLE project_staging.stg_flight_raw          RESTART IDENTITY;
+TRUNCATE TABLE project_staging.stg_route_demand_raw    RESTART IDENTITY;
+TRUNCATE TABLE project_staging.stg_weather_raw         RESTART IDENTITY;
+TRUNCATE TABLE project_staging.stg_faa_master_raw      RESTART IDENTITY;
+TRUNCATE TABLE project_staging.stg_faa_acftref_raw     RESTART IDENTITY;
+TRUNCATE TABLE project_staging.stg_airport_raw         RESTART IDENTITY;
+TRUNCATE TABLE project_staging.stg_airline_raw         RESTART IDENTITY;
+TRUNCATE TABLE project_staging.stg_holiday_raw         RESTART IDENTITY;
+TRUNCATE TABLE project_staging.stg_rejected_rows       RESTART IDENTITY;
+
 \copy project_staging.stg_flight_raw (batch_id, source_file, flight_date, reporting_airline, tail_number, flight_number, origin, dest, crs_dep_time, dep_delay, taxi_out, taxi_in, arr_delay, cancelled, cancellation_code, diverted, air_time, distance, carrier_delay, weather_delay, nas_delay, security_delay, late_aircraft_delay) FROM ./Phase1/02_Data_Pack/data/cleaned_data/stg_flight_raw.csv WITH (FORMAT csv, HEADER true)
 
 \copy project_staging.stg_route_demand_raw (batch_id, source_file, year, month, unique_carrier, origin, dest, passengers, seats, departures_performed, service_class) FROM ./Phase1/02_Data_Pack/data/cleaned_data/stg_route_demand_raw.csv WITH (FORMAT csv, HEADER true)
@@ -200,17 +216,58 @@ FROM project_staging.stg_holiday_raw r
 WHERE btrim(r.holiday_date) ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
   AND nullif(btrim(r.holiday_name), '') IS NOT NULL;
 
--- Section 5: audit log and close the batch
+-- Section 5: audit log and close the batch.
+-- Reconciliation for the flight stream: rows read (raw) = rows inserted (clean)
+-- + rows rejected (quarantine). Other streams reject no rows in this load.
+WITH b AS (SELECT max(batch_id) AS id FROM project_staging.etl_batch)
 INSERT INTO project_staging.etl_run_log
-    (batch_id, step_name, target_table, rows_inserted, status, finished_at)
-SELECT 1, 'load stg_flight_clean',      'project_staging.stg_flight_clean',      count(*), 'SUCCESS', now() FROM project_staging.stg_flight_clean
-UNION ALL SELECT 1, 'load stg_route_demand_clean', 'project_staging.stg_route_demand_clean', count(*), 'SUCCESS', now() FROM project_staging.stg_route_demand_clean
-UNION ALL SELECT 1, 'load stg_weather_clean',      'project_staging.stg_weather_clean',      count(*), 'SUCCESS', now() FROM project_staging.stg_weather_clean
-UNION ALL SELECT 1, 'load stg_aircraft_clean',    'project_staging.stg_aircraft_clean',    count(*), 'SUCCESS', now() FROM project_staging.stg_aircraft_clean
-UNION ALL SELECT 1, 'load stg_airport_clean',     'project_staging.stg_airport_clean',     count(*), 'SUCCESS', now() FROM project_staging.stg_airport_clean
-UNION ALL SELECT 1, 'load stg_airline_clean',     'project_staging.stg_airline_clean',     count(*), 'SUCCESS', now() FROM project_staging.stg_airline_clean
-UNION ALL SELECT 1, 'load stg_holiday_clean',     'project_staging.stg_holiday_clean',     count(*), 'SUCCESS', now() FROM project_staging.stg_holiday_clean;
+    (batch_id, step_name, source_table, target_table,
+     rows_read, rows_inserted, rows_rejected, status, finished_at)
+SELECT b.id, 'load stg_flight_clean',
+       'project_staging.stg_flight_raw', 'project_staging.stg_flight_clean',
+       (SELECT count(*) FROM project_staging.stg_flight_raw r WHERE r.batch_id = b.id),
+       (SELECT count(*) FROM project_staging.stg_flight_clean c WHERE c.batch_id = b.id),
+       (SELECT count(*) FROM project_staging.stg_rejected_rows x
+        WHERE x.batch_id = b.id AND x.source_table = 'stg_flight_raw'),
+       'SUCCESS', now()
+FROM b
+UNION ALL
+SELECT b.id, 'load stg_route_demand_clean',
+       'project_staging.stg_route_demand_raw', 'project_staging.stg_route_demand_clean',
+       (SELECT count(*) FROM project_staging.stg_route_demand_raw r WHERE r.batch_id = b.id),
+       (SELECT count(*) FROM project_staging.stg_route_demand_clean c WHERE c.batch_id = b.id),
+       NULL, 'SUCCESS', now() FROM b
+UNION ALL
+SELECT b.id, 'load stg_weather_clean',
+       'project_staging.stg_weather_raw', 'project_staging.stg_weather_clean',
+       (SELECT count(*) FROM project_staging.stg_weather_raw r WHERE r.batch_id = b.id),
+       (SELECT count(*) FROM project_staging.stg_weather_clean c WHERE c.batch_id = b.id),
+       NULL, 'SUCCESS', now() FROM b
+UNION ALL
+SELECT b.id, 'load stg_aircraft_clean',
+       'project_staging.stg_faa_master_raw', 'project_staging.stg_aircraft_clean',
+       (SELECT count(*) FROM project_staging.stg_faa_master_raw r WHERE r.batch_id = b.id),
+       (SELECT count(*) FROM project_staging.stg_aircraft_clean c WHERE c.batch_id = b.id),
+       NULL, 'SUCCESS', now() FROM b
+UNION ALL
+SELECT b.id, 'load stg_airport_clean',
+       'project_staging.stg_airport_raw', 'project_staging.stg_airport_clean',
+       (SELECT count(*) FROM project_staging.stg_airport_raw r WHERE r.batch_id = b.id),
+       (SELECT count(*) FROM project_staging.stg_airport_clean c WHERE c.batch_id = b.id),
+       NULL, 'SUCCESS', now() FROM b
+UNION ALL
+SELECT b.id, 'load stg_airline_clean',
+       'project_staging.stg_airline_raw', 'project_staging.stg_airline_clean',
+       (SELECT count(*) FROM project_staging.stg_airline_raw r WHERE r.batch_id = b.id),
+       (SELECT count(*) FROM project_staging.stg_airline_clean c WHERE c.batch_id = b.id),
+       NULL, 'SUCCESS', now() FROM b
+UNION ALL
+SELECT b.id, 'load stg_holiday_clean',
+       'project_staging.stg_holiday_raw', 'project_staging.stg_holiday_clean',
+       (SELECT count(*) FROM project_staging.stg_holiday_raw r WHERE r.batch_id = b.id),
+       (SELECT count(*) FROM project_staging.stg_holiday_clean c WHERE c.batch_id = b.id),
+       NULL, 'SUCCESS', now() FROM b;
 
 UPDATE project_staging.etl_batch
 SET finished_at = now(), status = 'SUCCESS'
-WHERE batch_id = 1;
+WHERE batch_id = (SELECT max(batch_id) FROM project_staging.etl_batch);

@@ -286,9 +286,10 @@ Renaming only the DQ script leaves this numeric order: `00, 01, 02, 03, 04, 06, 
 
 ## X6. Audit trail / re-run gaps
 
-- [ ] Make `06` and `07` write `etl_run_log` rows, or document why they do not.
-- [ ] Make `05` truncate raw staging before `\copy`, or document the exact re-run procedure.
-- [ ] Reconcile rows read → inserted → rejected in at least one report.
+- [x] `06` logs one row per dimension (8 rows); dimensions are upserts, so the count is the post-run dimension size.
+- [x] `07` logs one row per fact (4 rows); each fact deletes its batch first, so the count is rows written by this run.
+- [x] `05` truncates all raw staging tables with `RESTART IDENTITY` before `\copy`, keeping `raw_id` and the `% 4` sample stable.
+- [x] `05` logs rows read / inserted / rejected for each clean table; the flight stream reconciles read = inserted + rejected.
 
 **Acceptance:** re-running the pipeline twice does not double-count rows.
 

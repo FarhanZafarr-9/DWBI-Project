@@ -169,3 +169,26 @@ GROUP BY condition_code
 ON CONFLICT (condition_code) DO UPDATE SET
     condition = EXCLUDED.condition,
     visibility_band = EXCLUDED.visibility_band;
+
+-- Section 9: audit log.
+-- Dimensions are idempotent upserts, so rows_inserted records the current
+-- dimension size after the run rather than the number of rows physically added.
+WITH b AS (SELECT max(batch_id) AS id FROM project_staging.etl_batch)
+INSERT INTO project_staging.etl_run_log
+    (batch_id, step_name, target_table, rows_inserted, status, finished_at)
+SELECT b.id, 'load dim_date', 'project_dw.dim_date',
+       (SELECT count(*) FROM project_dw.dim_date), 'SUCCESS', now() FROM b
+UNION ALL SELECT b.id, 'load dim_time', 'project_dw.dim_time',
+       (SELECT count(*) FROM project_dw.dim_time), 'SUCCESS', now() FROM b
+UNION ALL SELECT b.id, 'load dim_airline', 'project_dw.dim_airline',
+       (SELECT count(*) FROM project_dw.dim_airline), 'SUCCESS', now() FROM b
+UNION ALL SELECT b.id, 'load dim_airport', 'project_dw.dim_airport',
+       (SELECT count(*) FROM project_dw.dim_airport), 'SUCCESS', now() FROM b
+UNION ALL SELECT b.id, 'load dim_route', 'project_dw.dim_route',
+       (SELECT count(*) FROM project_dw.dim_route), 'SUCCESS', now() FROM b
+UNION ALL SELECT b.id, 'load dim_aircraft', 'project_dw.dim_aircraft',
+       (SELECT count(*) FROM project_dw.dim_aircraft), 'SUCCESS', now() FROM b
+UNION ALL SELECT b.id, 'load dim_flight_status', 'project_dw.dim_flight_status',
+       (SELECT count(*) FROM project_dw.dim_flight_status), 'SUCCESS', now() FROM b
+UNION ALL SELECT b.id, 'load dim_weather_condition', 'project_dw.dim_weather_condition',
+       (SELECT count(*) FROM project_dw.dim_weather_condition), 'SUCCESS', now() FROM b;

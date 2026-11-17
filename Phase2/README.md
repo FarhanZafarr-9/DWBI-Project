@@ -20,7 +20,11 @@ All SQL is PostgreSQL. Nothing in this folder executes itself; run the scripts i
 
 Filename order now matches run order: `05` loads staging, `06`/`07` load the DW,
 `08` builds the plain baseline, and `09` runs the DQ checks last. Every script is
-re-runnable.
+re-runnable. To repeat a load, simply run `05` → `09` again in order: `05`
+truncates raw staging with `RESTART IDENTITY` before `\copy`, and `06`/`07` use
+upserts or delete their own batch rows first, so no rows are double-counted and
+the deterministic `raw_id % 4` sample selects the same rows each time. Each run
+writes `etl_run_log` rows with rows read / inserted / rejected.
 
 ## Before step 6
 
