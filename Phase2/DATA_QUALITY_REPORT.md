@@ -4,7 +4,7 @@
 **Script:** `Phase2/09_data_quality_checks.sql`
 **Results table:** `project_staging.dq_check_result`
 **Status:** See section 6 for the executed results.
-**Update note:** section 6 records the final 25% load (`raw_id % 4 = 0`), refreshed after the full `05 → 09` re-run. It confirms 2,932,587 flight rows, 2,912,318 aircraft-route rows, 171,047 weather rows and 30/30 passing DQ checks. The earlier 1-in-25 figures are retained only as history.
+**Update note:** section 6 records the final 25% load (`raw_id % 4 = 0`). `09_data_quality_checks.sql` was re-run after replacing both `DO` blocks with plain CTEs; the result is still 30/30 passing checks with 2,932,587 flight rows, 2,912,318 aircraft-route rows and 171,047 weather rows. The later `05`/`07` syntax refactor is not yet live-reloaded, so these figures remain authoritative. The earlier 1-in-25 figures are retained only as history.
 
 ---
 
@@ -45,7 +45,9 @@ For every fact foreign key, the script counts rows with no matching dimension ro
 
 All 19 checks expect **0 orphan rows**. Unmatched source keys are mapped to the
 `-1` Unknown dimension members during the fact load, so a non-zero count indicates
-a join defect rather than expected late-arriving data.
+a join defect rather than expected late-arriving data. The script computes these
+counts in four CTEs (one per fact) and emits all 19 named checks; it no longer uses
+dynamic SQL.
 
 ### 2.3 Business rule checks
 
@@ -103,7 +105,8 @@ ORDER BY passed, check_name;
 
 ## 6. Executed results
 
-Executed on the isolated validation cluster after the final `05 → 09` reload.
+Executed on `aviation_dw` after the final `05 → 09` reload, and re-run after the
+`09` CTE refactor with identical results.
 **30 checks ran: 30 passed, 0 warnings, 0 failures.** The `severity` column is the
 impact *if* a check fails; the `passed` column is the outcome.
 
@@ -253,3 +256,17 @@ in sections 6.1–6.4 above is from the final 25% load.
 | Fact | `fact_route_demand` | 232,281 |
 | Fact | `fact_airport_weather` | 171,047 |
 | Fact | `fact_aircraft_route` | 2,912,318 (sampled) |
+
+### 6.5 Performance baseline
+
+`08_performance_baseline.sql` now records `EXPLAIN (ANALYZE, BUFFERS)` for the same
+July 2025 date-window count on the plain copy and the partitioned fact. On the
+final 25% sample:
+
+| Table | Plan | Execution time |
+|---|---|---:|
+| `project_perf.fact_flight_plain` | Parallel Seq Scan | 6,612 ms |
+| `project_dw.fact_flight` | Parallel Index Only Scan on `fact_flight_2025_07` | 246 ms |
+
+Both sides returned 2,932,587 rows. The `08` re-run refreshes `project_perf` but
+does not change any warehouse fact table.

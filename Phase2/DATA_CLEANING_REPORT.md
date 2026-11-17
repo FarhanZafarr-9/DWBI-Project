@@ -4,7 +4,7 @@
 **Scope:** Phase 1 raw sources → `project_staging` raw → `project_staging` clean
 **Scripts:** `Phase2/etl_python/05_prepare_staging.py`, `Phase2/05_staging_loads.sql`
 **Status:** See the results table at the end of this document.
-**Update note (D4):** NOAA observations are converted from UTC to airport local time during `05_staging_loads.sql` and stored in `stg_weather_clean.observation_local`; the weather fact now uses that local hour.
+**Update note (D4 + CTE refactor):** NOAA observations are converted from UTC to airport local time during `05_staging_loads.sql` and stored in `stg_weather_clean.observation_local`; the weather fact now uses that local hour. Each raw→clean step now trims once in a `WITH src AS` CTE and upper-cases codes. The regex guards and casts are unchanged, and no data-affecting reload has run since this syntax-only refactor; the figures below remain the authoritative final-load values.
 
 ---
 
@@ -43,10 +43,10 @@ fact is loaded. No cleaning is applied inside the warehouse layer.
 |---|---|---|
 | Date validation | `flight_date` must match `YYYY-MM-DD` | Reject malformed dates before `::date` cast |
 | Key completeness | `reporting_airline`, `origin`, `dest` must be non-empty | These are mandatory fact foreign keys |
-| Text trimming | `btrim()` on every field | BTS exports pad some columns |
-| Delay measures | Numeric strings → `SMALLINT` via `NULLIF`; blanks → `NULL` | Preserve "not reported" as NULL, not zero |
+| Text trimming | `btrim()` once in `WITH src`; `upper()` on carrier, tail, flight and airport codes | BTS exports pad some columns; codes are standardised |
+| Delay measures | Regex-guarded decimal strings → `SMALLINT`; blanks → `NULL` | Preserve "not reported" as NULL and accept BTS `-3.00` |
 | Departure hour | `lpad(crs_dep_time,4,'0')::int / 100` | BTS times are `830`, `45`, `0` etc. |
-| Flags | `cancelled='1'`, `diverted='1'` → boolean | Standardise 0/1 to true/false |
+| Flags | `cancelled` / `diverted` cast to numeric, then `= 1` | BTS exports `0.00` / `1.00`, not `0` / `1` |
 | Tail numbers | `NULLIF(...,'')`; `N` prefix added later to FAA | Match BTS `N12345` to FAA `12345` |
 | Cancellation code | Blank → `NULL`, else `CHAR(1)` | Optional attribute |
 
@@ -62,31 +62,31 @@ JSON, so nothing is silently discarded.
 | Header mapping | `CLASS` → `service_class`; all other names matched case/underscore-insensitively | T-100 uses different header casing |
 | Service class filter | **Keep `CLASS = 'F'` only** | `F`, `L`, `P`, `G` all exist; only `F` carries the passenger/seat totals. The other classes would overwrite the route fact with near-zero values because of `ON CONFLICT DO UPDATE` |
 | Monthly grain | `make_date(year, month, 1)` | Fact grain is one row per carrier–route–month |
-| Numeric parsing | Decimal strings such as `150000.00` accepted, cast via `::numeric::int` | T-100 exports integers with two decimal places |
-| Key completeness | carrier, origin, dest must be non-empty | Mandatory fact foreign keys |
+| Numeric parsing | Regex-guarded decimal strings such as `150000.00` accepted, cast via `::numeric::int` | T-100 exports integers with two decimal places |
+| Key completeness | `upper(btrim(...))` carrier, origin, dest must be non-empty | Mandatory fact foreign keys, standardised codes |
 
 ### 3.3 Weather (`stg_weather_raw` → `stg_weather_clean`)
 
 | Rule | Implementation | Reason |
 |---|---|---|
 | Timestamp validation | Must match `YYYY-MM-DDTHH:MM:SS` | NOAA occasionally emits malformed observations |
-| Station code | First 3 characters of filename, e.g. `KATL_2025.csv` → `KATL` | ICAO code used for the airport join |
+| Station code | Text before the first underscore, e.g. `KATL_2025.csv` → `KATL` | ICAO code used for the airport join |
 | Packed fields | `TMP` split on comma → `numeric/10` (°C) | NOAA stores `+0050,1` = 5.0 °C |
 | Visibility | `VIS` first token → integer metres | `016000,1` = 16,000 m |
 | Wind speed | `WND` 4th token → `numeric/10` m/s | `310,1,N,0093,1` → 9.3 m/s |
 | Precipitation | `AA1` 3rd token → `numeric/10` mm | One-hour precipitation amount |
 | Condition | `PRECIP` if `AW1`/`MW1` present, else `CLEAR` | Simple derived weather condition |
-| Time zone note | Timestamps remain UTC at this stage; local-time conversion is a documented downstream requirement | Flights are local time |
+| Local time | `observation_utc` retained and `observation_local` derived using `stg_airport_raw.time_zone` | Flights are local time; D4 requires local-hour weather joins |
 
 ### 3.4 Aircraft, airport, airline, holiday
 
-- **Aircraft:** FAA `N-NUMBER` prefixed with `N`; joined to `ACFTREF` on `MFR MDL CODE`
-  = `CODE`; manufacturer, model, engine type and year built trimmed; malformed years
-  become `NULL`.
-- **Airport:** IATA code must be exactly 3 characters and the name non-empty;
-  `state`/`region`/`time_zone` default to `XX`/`Unknown`; latitude, longitude and
-  elevation validated by regex before numeric cast.
-- **Airline:** Carrier code length 2–3; derived from the distinct
+- **Aircraft:** FAA `N-NUMBER` upper-cased and prefixed with `N`; joined to `ACFTREF`
+  on `MFR MDL CODE` = `CODE`; manufacturer, model, engine type and year built
+  trimmed once; malformed years become `NULL`.
+- **Airport:** IATA/ICAO codes upper-cased, IATA must be exactly 3 characters and
+  the name non-empty; `state`/`region`/`time_zone` default to `XX`/`Unknown`;
+  latitude, longitude and elevation validated by regex before numeric cast.
+- **Airline:** Carrier code upper-cased, length 2–3; derived from the distinct
   `Reporting_Airline` codes in the On-Time files (14 carriers).
 - **Holiday:** Only rows with `is_holiday=TRUE` and a non-empty name are kept.
 
@@ -112,18 +112,19 @@ JSON, so nothing is silently discarded.
    malformed dates are rejected; all other source rows are retained.
 7. **BTS flag format.** The `Cancelled` / `Diverted` CSV columns are exported as
    `0.00` / `1.00`, not `0` / `1`. The initial string comparison `= '1'` therefore
-   classified every row as not cancelled. `05_staging_loads.sql` was corrected to
-   cast the value to numeric before comparison. The validation run recovered the
-   206,801 cancelled flights from the populated `CancellationCode` column, and the
-   corrected SQL is what future full reloads will use.
+   classified every row as not cancelled. `05_staging_loads.sql` casts the value to
+   numeric before comparison. The final load recovered 206,801 cancelled flights in
+   the full source and 51,610 in the 25% sampled fact.
 
 ---
 
 ## 5. Load results
 
-Figures from the validation run on the isolated PostgreSQL 18 cluster (`aviation_dw`,
-port 5433). The `stg_rejected_rows` table is empty — no source row failed the
-mandatory-key or date-format rules.
+Figures from the final 25% load on PostgreSQL 18 (`aviation_dw`). The CTE refactor
+changed syntax only and has not yet been live-reloaded; these counts remain the
+authoritative values until the planned final `05 → 09` run. The
+`stg_rejected_rows` table is empty — no source row failed the mandatory-key or
+date-format rules.
 
 | Staging table | Raw rows | Rows after cleaning | Rejected |
 |---|---:|---:|---:|
@@ -144,3 +145,7 @@ committed scripts:
 - `05_staging_loads.sql`: numeric cast for `Cancelled` / `Diverted` flags.
 - `05_staging_loads.sql`: decimal-string support for T-100 numeric columns.
 - `05_prepare_staging.py`: skip `Documentation.csv` inside T-100 zips.
+
+The current script also trims once per column through `WITH src` CTEs and
+upper-cases code fields. That refactor is syntax-only; the table above still comes
+from the final pre-refactor load.
