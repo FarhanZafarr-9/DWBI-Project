@@ -60,6 +60,33 @@ WHERE btrim(r.flight_date) !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
 -- Section 4: raw -> clean staging (typed, standardized)
 TRUNCATE TABLE project_staging.stg_flight_clean;
 
+-- Trim once, standardize codes, then cast. The regex guards stay so malformed
+-- numeric text becomes NULL instead of failing the load.
+WITH src AS (
+    SELECT raw_id, batch_id,
+           btrim(flight_date) AS flight_date,
+           upper(btrim(reporting_airline)) AS carrier_code,
+           upper(nullif(btrim(tail_number), '')) AS tail_number,
+           upper(nullif(btrim(flight_number), '')) AS flight_number,
+           upper(btrim(origin)) AS origin_code,
+           upper(btrim(dest)) AS dest_code,
+           btrim(crs_dep_time) AS crs_dep_time,
+           btrim(dep_delay) AS dep_delay,
+           btrim(arr_delay) AS arr_delay,
+           btrim(carrier_delay) AS carrier_delay,
+           btrim(weather_delay) AS weather_delay,
+           btrim(nas_delay) AS nas_delay,
+           btrim(security_delay) AS security_delay,
+           btrim(late_aircraft_delay) AS late_aircraft_delay,
+           btrim(taxi_out) AS taxi_out,
+           btrim(taxi_in) AS taxi_in,
+           btrim(air_time) AS air_time,
+           btrim(distance) AS distance,
+           btrim(cancelled) AS cancelled,
+           btrim(diverted) AS diverted,
+           btrim(cancellation_code) AS cancellation_code
+    FROM project_staging.stg_flight_raw
+)
 INSERT INTO project_staging.stg_flight_clean (
     raw_id, batch_id, flight_date, carrier_code, tail_number, flight_number,
     origin_code, dest_code, sched_dep_hour, dep_delay_min, arr_delay_min,
@@ -67,154 +94,210 @@ INSERT INTO project_staging.stg_flight_clean (
     late_aircraft_delay_min, taxi_out_min, taxi_in_min, air_time_min,
     distance_miles, is_cancelled, is_diverted, cancellation_code
 )
-SELECT
-    r.raw_id, r.batch_id,
-    btrim(r.flight_date)::date,
-    btrim(r.reporting_airline)::varchar(3),
-    nullif(btrim(r.tail_number), '')::varchar(10),
-    nullif(btrim(r.flight_number), '')::varchar(6),
-    btrim(r.origin)::char(3),
-    btrim(r.dest)::char(3),
-    CASE WHEN btrim(r.crs_dep_time) ~ '^[0-9]{1,4}$'
-         THEN (lpad(btrim(r.crs_dep_time), 4, '0')::int / 100)::smallint END,
-    -- BTS exports numerics as '0.00' / '-3.00'; accept decimals and round to whole minutes/miles.
-    CASE WHEN btrim(r.dep_delay) ~ '^-?[0-9]+(\.[0-9]+)?$' THEN round(btrim(r.dep_delay)::numeric)::smallint END,
-    CASE WHEN btrim(r.arr_delay) ~ '^-?[0-9]+(\.[0-9]+)?$' THEN round(btrim(r.arr_delay)::numeric)::smallint END,
-    CASE WHEN btrim(r.carrier_delay) ~ '^-?[0-9]+(\.[0-9]+)?$' THEN round(btrim(r.carrier_delay)::numeric)::smallint END,
-    CASE WHEN btrim(r.weather_delay) ~ '^-?[0-9]+(\.[0-9]+)?$' THEN round(btrim(r.weather_delay)::numeric)::smallint END,
-    CASE WHEN btrim(r.nas_delay) ~ '^-?[0-9]+(\.[0-9]+)?$' THEN round(btrim(r.nas_delay)::numeric)::smallint END,
-    CASE WHEN btrim(r.security_delay) ~ '^-?[0-9]+(\.[0-9]+)?$' THEN round(btrim(r.security_delay)::numeric)::smallint END,
-    CASE WHEN btrim(r.late_aircraft_delay) ~ '^-?[0-9]+(\.[0-9]+)?$' THEN round(btrim(r.late_aircraft_delay)::numeric)::smallint END,
-    CASE WHEN btrim(r.taxi_out) ~ '^-?[0-9]+(\.[0-9]+)?$' THEN round(btrim(r.taxi_out)::numeric)::smallint END,
-    CASE WHEN btrim(r.taxi_in) ~ '^-?[0-9]+(\.[0-9]+)?$' THEN round(btrim(r.taxi_in)::numeric)::smallint END,
-    CASE WHEN btrim(r.air_time) ~ '^-?[0-9]+(\.[0-9]+)?$' THEN round(btrim(r.air_time)::numeric)::smallint END,
-    CASE WHEN btrim(r.distance) ~ '^-?[0-9]+(\.[0-9]+)?$' THEN round(btrim(r.distance)::numeric)::int END,
-    coalesce(nullif(btrim(r.cancelled),'')::numeric,0) = 1,
-    coalesce(nullif(btrim(r.diverted),'')::numeric,0) = 1,
-    nullif(btrim(r.cancellation_code), '')::char(1)
-FROM project_staging.stg_flight_raw r
-WHERE btrim(r.flight_date) ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
-  AND nullif(btrim(r.reporting_airline), '') IS NOT NULL
-  AND nullif(btrim(r.origin), '') IS NOT NULL
-  AND nullif(btrim(r.dest), '') IS NOT NULL;
+SELECT raw_id, batch_id,
+       flight_date::date,
+       carrier_code::varchar(3),
+       tail_number::varchar(10),
+       flight_number::varchar(6),
+       origin_code::char(3),
+       dest_code::char(3),
+       CASE WHEN crs_dep_time ~ '^[0-9]{1,4}$'
+            THEN (lpad(crs_dep_time, 4, '0')::int / 100)::smallint END,
+       -- BTS exports numerics as '0.00' / '-3.00'; accept decimals and round
+       -- to whole minutes/miles.
+       CASE WHEN dep_delay ~ '^-?[0-9]+(\.[0-9]+)?$' THEN round(dep_delay::numeric)::smallint END,
+       CASE WHEN arr_delay ~ '^-?[0-9]+(\.[0-9]+)?$' THEN round(arr_delay::numeric)::smallint END,
+       CASE WHEN carrier_delay ~ '^-?[0-9]+(\.[0-9]+)?$' THEN round(carrier_delay::numeric)::smallint END,
+       CASE WHEN weather_delay ~ '^-?[0-9]+(\.[0-9]+)?$' THEN round(weather_delay::numeric)::smallint END,
+       CASE WHEN nas_delay ~ '^-?[0-9]+(\.[0-9]+)?$' THEN round(nas_delay::numeric)::smallint END,
+       CASE WHEN security_delay ~ '^-?[0-9]+(\.[0-9]+)?$' THEN round(security_delay::numeric)::smallint END,
+       CASE WHEN late_aircraft_delay ~ '^-?[0-9]+(\.[0-9]+)?$' THEN round(late_aircraft_delay::numeric)::smallint END,
+       CASE WHEN taxi_out ~ '^-?[0-9]+(\.[0-9]+)?$' THEN round(taxi_out::numeric)::smallint END,
+       CASE WHEN taxi_in ~ '^-?[0-9]+(\.[0-9]+)?$' THEN round(taxi_in::numeric)::smallint END,
+       CASE WHEN air_time ~ '^-?[0-9]+(\.[0-9]+)?$' THEN round(air_time::numeric)::smallint END,
+       CASE WHEN distance ~ '^-?[0-9]+(\.[0-9]+)?$' THEN round(distance::numeric)::int END,
+       coalesce(nullif(cancelled, '')::numeric, 0) = 1,
+       coalesce(nullif(diverted, '')::numeric, 0) = 1,
+       nullif(cancellation_code, '')::char(1)
+FROM src
+WHERE flight_date ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+  AND carrier_code <> ''
+  AND origin_code <> ''
+  AND dest_code <> '';
 
 TRUNCATE TABLE project_staging.stg_route_demand_clean;
 
+WITH src AS (
+    SELECT raw_id, batch_id,
+           btrim(year) AS year_txt,
+           btrim(month) AS month_txt,
+           upper(btrim(unique_carrier)) AS carrier_code,
+           upper(btrim(origin)) AS origin_code,
+           upper(btrim(dest)) AS dest_code,
+           btrim(passengers) AS passengers,
+           btrim(seats) AS seats,
+           btrim(departures_performed) AS departures_performed,
+           btrim(service_class) AS service_class
+    FROM project_staging.stg_route_demand_raw
+)
 INSERT INTO project_staging.stg_route_demand_clean (
     raw_id, batch_id, month_start_date, carrier_code, origin_code,
     dest_code, passengers, seats, departures_performed
 )
-SELECT
-    r.raw_id, r.batch_id,
-    make_date(btrim(r.year)::int, btrim(r.month)::int, 1),
-    btrim(r.unique_carrier)::varchar(3),
-    btrim(r.origin)::char(3),
-    btrim(r.dest)::char(3),
-    CASE WHEN btrim(r.passengers) ~ '^[0-9]+(\.[0-9]+)?$' THEN btrim(r.passengers)::numeric::int END,
-    CASE WHEN btrim(r.seats) ~ '^[0-9]+(\.[0-9]+)?$' THEN btrim(r.seats)::numeric::int END,
-    CASE WHEN btrim(r.departures_performed) ~ '^[0-9]+(\.[0-9]+)?$' THEN btrim(r.departures_performed)::numeric::int END
-FROM project_staging.stg_route_demand_raw r
-WHERE btrim(r.year) ~ '^[0-9]{4}$'
-  AND btrim(r.month) ~ '^[0-9]{1,2}$'
-  AND btrim(r.month)::int BETWEEN 1 AND 12
-  AND nullif(btrim(r.unique_carrier), '') IS NOT NULL
-  AND nullif(btrim(r.origin), '') IS NOT NULL
-  AND nullif(btrim(r.dest), '') IS NOT NULL
+SELECT raw_id, batch_id,
+       make_date(year_txt::int, month_txt::int, 1),
+       carrier_code::varchar(3),
+       origin_code::char(3),
+       dest_code::char(3),
+       CASE WHEN passengers ~ '^[0-9]+(\.[0-9]+)?$' THEN passengers::numeric::int END,
+       CASE WHEN seats ~ '^[0-9]+(\.[0-9]+)?$' THEN seats::numeric::int END,
+       CASE WHEN departures_performed ~ '^[0-9]+(\.[0-9]+)?$' THEN departures_performed::numeric::int END
+FROM src
+WHERE year_txt ~ '^[0-9]{4}$'
+  AND month_txt ~ '^[0-9]{1,2}$'
+  AND month_txt::int BETWEEN 1 AND 12
+  AND carrier_code <> ''
+  AND origin_code <> ''
+  AND dest_code <> ''
   -- T-100 reports the same route once per service class; F carries the
   -- passenger/seat totals. Loading all classes would overwrite the fact row
   -- with arbitrary smaller values because of ON CONFLICT DO UPDATE.
-  AND btrim(r.service_class) = 'F';
+  AND service_class = 'F';
 
 TRUNCATE TABLE project_staging.stg_weather_clean;
 
+WITH src AS (
+    SELECT r.raw_id, r.batch_id,
+           btrim(r.icao_code) AS icao_code,
+           btrim(r.observation_ts) AS observation_ts,
+           btrim(ar.time_zone) AS time_zone,
+           split_part(r.tmp, ',', 1) AS tmp_c,
+           split_part(r.vis, ',', 1) AS vis_c,
+           split_part(r.wnd, ',', 4) AS wnd_c,
+           split_part(r.aa1, ',', 3) AS aa1_c,
+           btrim(r.aw1) AS aw1,
+           btrim(r.mw1) AS mw1
+    FROM project_staging.stg_weather_raw r
+    LEFT JOIN project_staging.stg_airport_raw ar
+           ON ar.icao_code = btrim(r.icao_code)
+    WHERE nullif(btrim(r.icao_code), '') IS NOT NULL
+      AND btrim(r.observation_ts) ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}'
+)
 INSERT INTO project_staging.stg_weather_clean (
     raw_id, batch_id, icao_code, observation_utc, observation_local, temperature_c,
     visibility_m, wind_speed_ms, precipitation_mm, condition_code
 )
-SELECT
-    r.raw_id, r.batch_id,
-    btrim(r.icao_code)::varchar(4),
-    btrim(r.observation_ts)::timestamp,
-    -- D4: convert UTC observation to airport local time during ETL.
-    CASE WHEN nullif(btrim(ar.time_zone), '') ~ '^[A-Za-z_]+(/[A-Za-z_]+)+$'
-         THEN (btrim(r.observation_ts)::timestamp AT TIME ZONE 'UTC')
-              AT TIME ZONE btrim(ar.time_zone)
-         ELSE btrim(r.observation_ts)::timestamp END,
-    CASE WHEN split_part(r.tmp, ',', 1) ~ '^[+-]?[0-9]+$'
-         THEN split_part(r.tmp, ',', 1)::numeric / 10 END,
-    CASE WHEN split_part(r.vis, ',', 1) ~ '^[0-9]+$'
-         THEN split_part(r.vis, ',', 1)::int END,
-    CASE WHEN split_part(r.wnd, ',', 4) ~ '^[0-9]+$'
-         THEN split_part(r.wnd, ',', 4)::numeric / 10 END,
-    CASE WHEN split_part(r.aa1, ',', 3) ~ '^[+-]?[0-9]+$'
-         THEN split_part(r.aa1, ',', 3)::numeric / 10 END,
-    CASE WHEN nullif(btrim(r.aw1), '') IS NOT NULL
-           OR nullif(btrim(r.mw1), '') IS NOT NULL THEN 'PRECIP' ELSE 'CLEAR' END
-FROM project_staging.stg_weather_raw r
-LEFT JOIN project_staging.stg_airport_raw ar
-       ON ar.icao_code = btrim(r.icao_code)
-WHERE nullif(btrim(r.icao_code), '') IS NOT NULL
-  AND btrim(r.observation_ts) ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}';
+SELECT raw_id, batch_id,
+       icao_code::varchar(4),
+       observation_ts::timestamp,
+       -- D4: convert UTC observation to airport local time during ETL.
+       CASE WHEN nullif(time_zone, '') ~ '^[A-Za-z_]+(/[A-Za-z_]+)+$'
+            THEN (observation_ts::timestamp AT TIME ZONE 'UTC')
+                 AT TIME ZONE time_zone
+            ELSE observation_ts::timestamp END,
+       CASE WHEN tmp_c ~ '^[+-]?[0-9]+$' THEN tmp_c::numeric / 10 END,
+       CASE WHEN vis_c ~ '^[0-9]+$' THEN vis_c::int END,
+       CASE WHEN wnd_c ~ '^[0-9]+$' THEN wnd_c::numeric / 10 END,
+       CASE WHEN aa1_c ~ '^[+-]?[0-9]+$' THEN aa1_c::numeric / 10 END,
+       CASE WHEN nullif(aw1, '') IS NOT NULL
+                 OR nullif(mw1, '') IS NOT NULL THEN 'PRECIP' ELSE 'CLEAR' END
+FROM src;
 
 TRUNCATE TABLE project_staging.stg_aircraft_clean;
 
 -- FAA N-NUMBER omits the N prefix; add it so it matches On-Time tail numbers.
+WITH src AS (
+    SELECT m.raw_id, m.batch_id,
+           upper(btrim(m.n_number)) AS n_number,
+           btrim(a.mfr) AS mfr,
+           btrim(a.model) AS model,
+           btrim(m.type_engine) AS type_engine,
+           btrim(m.year_mfr) AS year_mfr,
+           btrim(a.code) AS acftref_code,
+           btrim(m.mfr_mdl_code) AS mfr_mdl_code
+    FROM project_staging.stg_faa_master_raw m
+    LEFT JOIN project_staging.stg_faa_acftref_raw a
+           ON btrim(a.code) = btrim(m.mfr_mdl_code)
+    WHERE nullif(btrim(m.n_number), '') IS NOT NULL
+)
 INSERT INTO project_staging.stg_aircraft_clean (
     raw_id, batch_id, tail_number, manufacturer, model, engine_type, year_built
 )
-SELECT
-    m.raw_id, m.batch_id,
-    ('N' || btrim(m.n_number))::varchar(10),
-    nullif(btrim(a.mfr), '')::varchar(60),
-    nullif(btrim(a.model), '')::varchar(60),
-    nullif(btrim(m.type_engine), '')::varchar(30),
-    CASE WHEN btrim(m.year_mfr) ~ '^[0-9]{4}$' THEN btrim(m.year_mfr)::smallint END
-FROM project_staging.stg_faa_master_raw m
-LEFT JOIN project_staging.stg_faa_acftref_raw a
-       ON btrim(a.code) = btrim(m.mfr_mdl_code)
-WHERE nullif(btrim(m.n_number), '') IS NOT NULL;
+SELECT raw_id, batch_id,
+       ('N' || n_number)::varchar(10),
+       nullif(mfr, '')::varchar(60),
+       nullif(model, '')::varchar(60),
+       nullif(type_engine, '')::varchar(30),
+       CASE WHEN year_mfr ~ '^[0-9]{4}$' THEN year_mfr::smallint END
+FROM src;
 
 TRUNCATE TABLE project_staging.stg_airport_clean;
 
+WITH src AS (
+    SELECT raw_id, batch_id,
+           upper(btrim(iata_code)) AS iata_code,
+           upper(nullif(btrim(icao_code), '')) AS icao_code,
+           btrim(airport_name) AS airport_name,
+           btrim(city) AS city,
+           btrim(state) AS state,
+           btrim(region) AS region,
+           btrim(latitude) AS latitude,
+           btrim(longitude) AS longitude,
+           btrim(elevation_ft) AS elevation_ft,
+           btrim(airport_type) AS airport_type,
+           btrim(time_zone) AS time_zone
+    FROM project_staging.stg_airport_raw
+)
 INSERT INTO project_staging.stg_airport_clean (
     raw_id, batch_id, iata_code, icao_code, airport_name, city, state, region,
     latitude, longitude, elevation_ft, airport_type, time_zone
 )
-SELECT
-    r.raw_id, r.batch_id,
-    btrim(r.iata_code)::char(3),
-    nullif(btrim(r.icao_code), '')::varchar(4),
-    btrim(r.airport_name)::varchar(120),
-    nullif(btrim(r.city), '')::varchar(80),
-    coalesce(nullif(btrim(r.state), '')::char(2), 'XX'),
-    coalesce(nullif(btrim(r.region), '')::varchar(10), 'Unknown'),
-    CASE WHEN btrim(r.latitude) ~ '^-?[0-9]+(\.[0-9]+)?$' THEN btrim(r.latitude)::numeric(9,6) END,
-    CASE WHEN btrim(r.longitude) ~ '^-?[0-9]+(\.[0-9]+)?$' THEN btrim(r.longitude)::numeric(9,6) END,
-    CASE WHEN btrim(r.elevation_ft) ~ '^-?[0-9]+(\.[0-9]+)?$' THEN round(btrim(r.elevation_ft)::numeric)::int END,
-    nullif(btrim(r.airport_type), '')::varchar(20),
-    coalesce(nullif(btrim(r.time_zone), '')::varchar(40), 'Unknown')
-FROM project_staging.stg_airport_raw r
-WHERE length(btrim(r.iata_code)) = 3
-  AND nullif(btrim(r.airport_name), '') IS NOT NULL;
+SELECT raw_id, batch_id,
+       iata_code::char(3),
+       icao_code::varchar(4),
+       airport_name::varchar(120),
+       nullif(city, '')::varchar(80),
+       coalesce(nullif(state, '')::char(2), 'XX'),
+       coalesce(nullif(region, '')::varchar(10), 'Unknown'),
+       CASE WHEN latitude ~ '^-?[0-9]+(\.[0-9]+)?$' THEN latitude::numeric(9,6) END,
+       CASE WHEN longitude ~ '^-?[0-9]+(\.[0-9]+)?$' THEN longitude::numeric(9,6) END,
+       CASE WHEN elevation_ft ~ '^-?[0-9]+(\.[0-9]+)?$' THEN round(elevation_ft::numeric)::int END,
+       nullif(airport_type, '')::varchar(20),
+       coalesce(nullif(time_zone, '')::varchar(40), 'Unknown')
+FROM src
+WHERE length(iata_code) = 3
+  AND airport_name <> '';
 
 TRUNCATE TABLE project_staging.stg_airline_clean;
 
+WITH src AS (
+    SELECT raw_id, batch_id,
+           upper(btrim(carrier_code)) AS carrier_code,
+           btrim(airline_name) AS airline_name
+    FROM project_staging.stg_airline_raw
+)
 INSERT INTO project_staging.stg_airline_clean (raw_id, batch_id, carrier_code, airline_name)
-SELECT r.raw_id, r.batch_id,
-       btrim(r.carrier_code)::varchar(3),
-       nullif(btrim(r.airline_name), '')::varchar(80)
-FROM project_staging.stg_airline_raw r
-WHERE length(btrim(r.carrier_code)) BETWEEN 2 AND 3;
+SELECT raw_id, batch_id,
+       carrier_code::varchar(3),
+       nullif(airline_name, '')::varchar(80)
+FROM src
+WHERE length(carrier_code) BETWEEN 2 AND 3;
 
 TRUNCATE TABLE project_staging.stg_holiday_clean;
 
+WITH src AS (
+    SELECT raw_id, batch_id,
+           btrim(holiday_date) AS holiday_date,
+           btrim(holiday_name) AS holiday_name
+    FROM project_staging.stg_holiday_raw
+)
 INSERT INTO project_staging.stg_holiday_clean (raw_id, batch_id, holiday_date, holiday_name)
-SELECT r.raw_id, r.batch_id,
-       btrim(r.holiday_date)::date,
-       btrim(r.holiday_name)::varchar(40)
-FROM project_staging.stg_holiday_raw r
-WHERE btrim(r.holiday_date) ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
-  AND nullif(btrim(r.holiday_name), '') IS NOT NULL;
+SELECT raw_id, batch_id,
+       holiday_date::date,
+       holiday_name::varchar(40)
+FROM src
+WHERE holiday_date ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+  AND holiday_name <> '';
 
 -- Section 5: audit log and close the batch.
 -- Reconciliation for the flight stream: rows read (raw) = rows inserted (clean)
