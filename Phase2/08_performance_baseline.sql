@@ -11,8 +11,24 @@ CREATE TABLE project_perf.fact_flight_plain AS
 SELECT * FROM project_dw.fact_flight;
 
 ANALYZE project_perf.fact_flight_plain;
+ANALYZE project_dw.fact_flight;
 
--- Acceptance: both counts must match.
+-- Section 2: baseline - plain table has no index and no partition pruning.
+-- Expected plan: Seq Scan on fact_flight_plain.
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT count(*)
+FROM project_perf.fact_flight_plain
+WHERE date_key BETWEEN 20250701 AND 20250731;
+
+-- Section 3: optimized - partitioned table prunes to the 2025_07 partition
+-- and uses the date_key index.
+-- Expected plan: Append with one partition plus Index Only Scan / Bitmap scan.
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT count(*)
+FROM project_dw.fact_flight
+WHERE date_key BETWEEN 20250701 AND 20250731;
+
+-- Section 4: acceptance - both counts must match.
 SELECT
     (SELECT count(*) FROM project_perf.fact_flight_plain) AS plain_rows,
     (SELECT count(*) FROM project_dw.fact_flight) AS partitioned_rows;
