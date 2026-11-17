@@ -42,48 +42,122 @@ SELECT 'fact_aircraft_route volume', 'FAIL', count(*), 10000,
 FROM project_dw.fact_aircraft_route;
 
 -- Section 3: referential integrity - orphan facts must be zero
-DO $$
-DECLARE
-    r RECORD;
-    q TEXT;
-    n BIGINT;
-BEGIN
-    FOR r IN
-        SELECT * FROM (VALUES
-            ('fact_flight.date_key',         'project_dw.fact_flight',          'date_key',              'project_dw.dim_date',             'date_key'),
-            ('fact_flight.time_key',         'project_dw.fact_flight',          'sched_dep_time_key',    'project_dw.dim_time',             'time_key'),
-            ('fact_flight.airline_key',      'project_dw.fact_flight',          'airline_key',           'project_dw.dim_airline',          'airline_key'),
-            ('fact_flight.origin_key',       'project_dw.fact_flight',          'origin_airport_key',    'project_dw.dim_airport',          'airport_key'),
-            ('fact_flight.dest_key',         'project_dw.fact_flight',          'dest_airport_key',      'project_dw.dim_airport',          'airport_key'),
-            ('fact_flight.route_key',        'project_dw.fact_flight',          'route_key',             'project_dw.dim_route',            'route_key'),
-            ('fact_flight.aircraft_key',     'project_dw.fact_flight',          'aircraft_key',          'project_dw.dim_aircraft',         'aircraft_key'),
-            ('fact_flight.status_key',       'project_dw.fact_flight',          'status_key',            'project_dw.dim_flight_status',    'status_key'),
-            ('route_demand.date_key',        'project_dw.fact_route_demand',    'date_key',              'project_dw.dim_date',             'date_key'),
-            ('route_demand.airline_key',     'project_dw.fact_route_demand',    'airline_key',           'project_dw.dim_airline',          'airline_key'),
-            ('route_demand.route_key',       'project_dw.fact_route_demand',    'route_key',             'project_dw.dim_route',            'route_key'),
-            ('weather.date_key',             'project_dw.fact_airport_weather', 'date_key',              'project_dw.dim_date',             'date_key'),
-            ('weather.time_key',             'project_dw.fact_airport_weather', 'time_key',              'project_dw.dim_time',             'time_key'),
-            ('weather.airport_key',          'project_dw.fact_airport_weather', 'airport_key',           'project_dw.dim_airport',          'airport_key'),
-            ('weather.condition_key',        'project_dw.fact_airport_weather', 'weather_condition_key', 'project_dw.dim_weather_condition','weather_condition_key'),
-            ('aircraft_route.date_key',      'project_dw.fact_aircraft_route',  'date_key',              'project_dw.dim_date',             'date_key'),
-            ('aircraft_route.aircraft_key',  'project_dw.fact_aircraft_route',  'aircraft_key',          'project_dw.dim_aircraft',         'aircraft_key'),
-            ('aircraft_route.route_key',     'project_dw.fact_aircraft_route',  'route_key',             'project_dw.dim_route',            'route_key'),
-            ('aircraft_route.airline_key',   'project_dw.fact_aircraft_route',  'airline_key',           'project_dw.dim_airline',          'airline_key')
-        ) AS v(check_name, fact_table, fact_col, dim_table, dim_col)
-    LOOP
-        q := format(
-            'SELECT count(*) FROM %s f LEFT JOIN %s d ON d.%I = f.%I WHERE d.%I IS NULL',
-            r.fact_table, r.dim_table, r.dim_col, r.fact_col, r.dim_col
-        );
-        EXECUTE q INTO n;
-        INSERT INTO project_staging.dq_check_result
-            (check_name, severity, observed, expected, passed, notes)
-        VALUES (
-            'orphan ' || r.check_name, 'FAIL', n, 0, n = 0,
-            'Fact rows without a matching dimension row'
-        );
-    END LOOP;
-END $$;
+-- One CTE per fact computes all of its orphan counts; the INSERT below emits
+-- all 19 named checks without dynamic SQL.
+WITH flight AS (
+    SELECT
+        COALESCE(SUM(CASE WHEN d.date_key IS NULL THEN 1 ELSE 0 END), 0) AS date_key,
+        COALESCE(SUM(CASE WHEN t.time_key IS NULL THEN 1 ELSE 0 END), 0) AS time_key,
+        COALESCE(SUM(CASE WHEN a.airline_key IS NULL THEN 1 ELSE 0 END), 0) AS airline_key,
+        COALESCE(SUM(CASE WHEN o.airport_key IS NULL THEN 1 ELSE 0 END), 0) AS origin_key,
+        COALESCE(SUM(CASE WHEN x.airport_key IS NULL THEN 1 ELSE 0 END), 0) AS dest_key,
+        COALESCE(SUM(CASE WHEN r.route_key IS NULL THEN 1 ELSE 0 END), 0) AS route_key,
+        COALESCE(SUM(CASE WHEN c.aircraft_key IS NULL THEN 1 ELSE 0 END), 0) AS aircraft_key,
+        COALESCE(SUM(CASE WHEN s.status_key IS NULL THEN 1 ELSE 0 END), 0) AS status_key
+    FROM project_dw.fact_flight f
+    LEFT JOIN project_dw.dim_date d ON d.date_key = f.date_key
+    LEFT JOIN project_dw.dim_time t ON t.time_key = f.sched_dep_time_key
+    LEFT JOIN project_dw.dim_airline a ON a.airline_key = f.airline_key
+    LEFT JOIN project_dw.dim_airport o ON o.airport_key = f.origin_airport_key
+    LEFT JOIN project_dw.dim_airport x ON x.airport_key = f.dest_airport_key
+    LEFT JOIN project_dw.dim_route r ON r.route_key = f.route_key
+    LEFT JOIN project_dw.dim_aircraft c ON c.aircraft_key = f.aircraft_key
+    LEFT JOIN project_dw.dim_flight_status s ON s.status_key = f.status_key
+),
+demand AS (
+    SELECT
+        COALESCE(SUM(CASE WHEN d.date_key IS NULL THEN 1 ELSE 0 END), 0) AS date_key,
+        COALESCE(SUM(CASE WHEN a.airline_key IS NULL THEN 1 ELSE 0 END), 0) AS airline_key,
+        COALESCE(SUM(CASE WHEN r.route_key IS NULL THEN 1 ELSE 0 END), 0) AS route_key
+    FROM project_dw.fact_route_demand f
+    LEFT JOIN project_dw.dim_date d ON d.date_key = f.date_key
+    LEFT JOIN project_dw.dim_airline a ON a.airline_key = f.airline_key
+    LEFT JOIN project_dw.dim_route r ON r.route_key = f.route_key
+),
+weather AS (
+    SELECT
+        COALESCE(SUM(CASE WHEN d.date_key IS NULL THEN 1 ELSE 0 END), 0) AS date_key,
+        COALESCE(SUM(CASE WHEN t.time_key IS NULL THEN 1 ELSE 0 END), 0) AS time_key,
+        COALESCE(SUM(CASE WHEN a.airport_key IS NULL THEN 1 ELSE 0 END), 0) AS airport_key,
+        COALESCE(SUM(CASE WHEN w.weather_condition_key IS NULL THEN 1 ELSE 0 END), 0) AS condition_key
+    FROM project_dw.fact_airport_weather f
+    LEFT JOIN project_dw.dim_date d ON d.date_key = f.date_key
+    LEFT JOIN project_dw.dim_time t ON t.time_key = f.time_key
+    LEFT JOIN project_dw.dim_airport a ON a.airport_key = f.airport_key
+    LEFT JOIN project_dw.dim_weather_condition w
+        ON w.weather_condition_key = f.weather_condition_key
+),
+aircraft_route AS (
+    SELECT
+        COALESCE(SUM(CASE WHEN d.date_key IS NULL THEN 1 ELSE 0 END), 0) AS date_key,
+        COALESCE(SUM(CASE WHEN a.aircraft_key IS NULL THEN 1 ELSE 0 END), 0) AS aircraft_key,
+        COALESCE(SUM(CASE WHEN r.route_key IS NULL THEN 1 ELSE 0 END), 0) AS route_key,
+        COALESCE(SUM(CASE WHEN l.airline_key IS NULL THEN 1 ELSE 0 END), 0) AS airline_key
+    FROM project_dw.fact_aircraft_route f
+    LEFT JOIN project_dw.dim_date d ON d.date_key = f.date_key
+    LEFT JOIN project_dw.dim_aircraft a ON a.aircraft_key = f.aircraft_key
+    LEFT JOIN project_dw.dim_route r ON r.route_key = f.route_key
+    LEFT JOIN project_dw.dim_airline l ON l.airline_key = f.airline_key
+)
+INSERT INTO project_staging.dq_check_result
+    (check_name, severity, observed, expected, passed, notes)
+
+SELECT 'orphan fact_flight.date_key', 'FAIL', date_key, 0, date_key = 0,
+       'Fact rows without a matching dimension row' FROM flight
+UNION ALL
+SELECT 'orphan fact_flight.time_key', 'FAIL', time_key, 0, time_key = 0,
+       'Fact rows without a matching dimension row' FROM flight
+UNION ALL
+SELECT 'orphan fact_flight.airline_key', 'FAIL', airline_key, 0, airline_key = 0,
+       'Fact rows without a matching dimension row' FROM flight
+UNION ALL
+SELECT 'orphan fact_flight.origin_key', 'FAIL', origin_key, 0, origin_key = 0,
+       'Fact rows without a matching dimension row' FROM flight
+UNION ALL
+SELECT 'orphan fact_flight.dest_key', 'FAIL', dest_key, 0, dest_key = 0,
+       'Fact rows without a matching dimension row' FROM flight
+UNION ALL
+SELECT 'orphan fact_flight.route_key', 'FAIL', route_key, 0, route_key = 0,
+       'Fact rows without a matching dimension row' FROM flight
+UNION ALL
+SELECT 'orphan fact_flight.aircraft_key', 'FAIL', aircraft_key, 0, aircraft_key = 0,
+       'Fact rows without a matching dimension row' FROM flight
+UNION ALL
+SELECT 'orphan fact_flight.status_key', 'FAIL', status_key, 0, status_key = 0,
+       'Fact rows without a matching dimension row' FROM flight
+UNION ALL
+SELECT 'orphan route_demand.date_key', 'FAIL', date_key, 0, date_key = 0,
+       'Fact rows without a matching dimension row' FROM demand
+UNION ALL
+SELECT 'orphan route_demand.airline_key', 'FAIL', airline_key, 0, airline_key = 0,
+       'Fact rows without a matching dimension row' FROM demand
+UNION ALL
+SELECT 'orphan route_demand.route_key', 'FAIL', route_key, 0, route_key = 0,
+       'Fact rows without a matching dimension row' FROM demand
+UNION ALL
+SELECT 'orphan weather.date_key', 'FAIL', date_key, 0, date_key = 0,
+       'Fact rows without a matching dimension row' FROM weather
+UNION ALL
+SELECT 'orphan weather.time_key', 'FAIL', time_key, 0, time_key = 0,
+       'Fact rows without a matching dimension row' FROM weather
+UNION ALL
+SELECT 'orphan weather.airport_key', 'FAIL', airport_key, 0, airport_key = 0,
+       'Fact rows without a matching dimension row' FROM weather
+UNION ALL
+SELECT 'orphan weather.condition_key', 'FAIL', condition_key, 0, condition_key = 0,
+       'Fact rows without a matching dimension row' FROM weather
+UNION ALL
+SELECT 'orphan aircraft_route.date_key', 'FAIL', date_key, 0, date_key = 0,
+       'Fact rows without a matching dimension row' FROM aircraft_route
+UNION ALL
+SELECT 'orphan aircraft_route.aircraft_key', 'FAIL', aircraft_key, 0, aircraft_key = 0,
+       'Fact rows without a matching dimension row' FROM aircraft_route
+UNION ALL
+SELECT 'orphan aircraft_route.route_key', 'FAIL', route_key, 0, route_key = 0,
+       'Fact rows without a matching dimension row' FROM aircraft_route
+UNION ALL
+SELECT 'orphan aircraft_route.airline_key', 'FAIL', airline_key, 0, airline_key = 0,
+       'Fact rows without a matching dimension row' FROM aircraft_route;
 
 -- Section 4: business rules
 INSERT INTO project_staging.dq_check_result
