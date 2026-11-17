@@ -201,16 +201,17 @@ Validated on an isolated PostgreSQL 18 instance. Coverage: **2025-01 to 2026-08 
 | Clean | `stg_aircraft_clean` | 319,417 |
 | DW | `dim_date` / `dim_time` / `dim_airline` / `dim_airport` | 731 / 25 / 15 / 2,036 |
 | DW | `dim_route` / `dim_aircraft` / `dim_flight_status` / `dim_weather_condition` | 7,345 / 319,418 / 5 / 3 |
-| DW | `fact_flight` *(25% sample)* | ~2.93 M (to be confirmed after load) |
+| DW | `fact_flight` *(25% sample)* | 2,932,587 |
 | DW | `fact_route_demand` | 232,281 |
-| DW | `fact_airport_weather` | 171,225 |
-| DW | `fact_aircraft_route` *(25% sample)* | ~625 k (to be confirmed after load) |
+| DW | `fact_airport_weather` | 171,047 |
+| DW | `fact_aircraft_route` *(25% sample)* | 2,912,318 |
 
 Clean staging, route demand, weather and all dimensions are **full loads**. The two
 large flight-based facts use a deterministic systematic **25% sample**
 (`raw_id % 4 = 0`, no `LIMIT`) because the full 11.7 M-row join exhausted local disk.
 The sample covers all 20 published months. Weather observations are converted to
-airport local time in ETL (`stg_weather_clean.observation_local`).
+airport local time in ETL (`stg_weather_clean.observation_local`); local dates outside
+`dim_date` (2024-12-31 boundary) are excluded from `fact_airport_weather`.
 
 ### Data quality
 

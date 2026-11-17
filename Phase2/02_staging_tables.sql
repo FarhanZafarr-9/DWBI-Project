@@ -221,6 +221,7 @@ CREATE TABLE project_staging.stg_weather_clean (
     batch_id INT NOT NULL,
     icao_code VARCHAR(4) NOT NULL,
     observation_utc TIMESTAMP NOT NULL,
+    observation_local TIMESTAMP,
     temperature_c NUMERIC(4,1),
     visibility_m INT,
     wind_speed_ms NUMERIC(4,1),

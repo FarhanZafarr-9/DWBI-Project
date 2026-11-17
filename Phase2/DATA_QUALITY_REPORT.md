@@ -4,7 +4,7 @@
 **Script:** `Phase2/09_data_quality_checks.sql`
 **Results table:** `project_staging.dq_check_result`
 **Status:** See section 6 for the executed results.
-**Update note:** section 6 records the earlier 1-in-25 validation run. Decision D1 raised the sample to 25% (`raw_id % 4 = 0`) and the reconciliation check now compares against that expected sample as INFO rather than WARN. Refresh the figures after the enlarged load.
+**Update note:** section 6 records the earlier 1-in-25 validation run. Decision D1 raised the sample to 25% (`raw_id % 4 = 0`) and the reconciliation check now compares against that expected sample as INFO rather than WARN. Live reload confirmed 2,932,587 flight rows, 2,912,318 aircraft-route rows and 171,047 weather rows; refresh the DQ result table by re-running `09_data_quality_checks.sql`.
 
 ---
 
@@ -214,11 +214,11 @@ SEA, LAX each contribute ~5,720 hourly observations after hour-grain aggregation
 
 The full 11.7 M-row flight join exhausted local disk on the earlier validation
 machine, so the pipeline uses a deterministic systematic **25% sample**
-(`raw_id % 4 = 0`, **no `LIMIT`**) for both `fact_flight` (~2.93 M rows) and
-`fact_aircraft_route` (~625 k rows). It covers **2025-01-01 to 2026-08-31 — all 20
+(`raw_id % 4 = 0`, **no `LIMIT`**) for both `fact_flight` (2,932,587 rows) and
+`fact_aircraft_route` (2,912,318 rows). It covers **2025-01-01 to 2026-08-31 — all 20
 months published by the sources**. Clean staging (11,730,351 flights), all 8
-dimensions, route demand (232,281 aggregated rows) and weather (171,225 aggregated
-rows) are loaded **in full**.
+dimensions, route demand (232,281 aggregated rows) and weather (171,047 aggregated
+rows after local-date filtering) are loaded **in full**.
 
 **Historical validation run:** the earlier 1-in-25 sample (`raw_id % 25 = 0`)
 produced 469,214 flight rows and 99,950 aircraft-route rows. The figures in

@@ -22,7 +22,7 @@ Owner column is intentionally blank — assign names before starting.
 
 | ID | Gap | Priority | Owner | Status |
 |---|---|---|---|---|
-| G1 | `fact_flight` and `fact_aircraft_route` are sampled (now 25%) | High | | `[~]` |
+| G1 | `fact_flight` and `fact_aircraft_route` are sampled (now 25%) | High | | `[x]` |
 | G2 | Reconciliation check warns because of the sample | High | | `[~]` |
 | G3 | No un-indexed / non-partitioned performance baseline | High | | `[x]` |
 | G4 | DQ script numbered `05` but must run last | Medium | | `[~]` |
@@ -47,9 +47,9 @@ Owner column is intentionally blank — assign names before starting.
 
 - [x] Decide and record: **25% documented sample** (D1).
 - [ ] If full load: insert 20 monthly batches into the existing partitions, `COMMIT` + `VACUUM` between batches. *(Not applicable to D1.)*
-- [x] Sample raised to 25%: `raw_id % 4 = 0` (~2.93 M rows) in `07_fact_loads.sql` (D1).
-- [x] Applied the same decision to `fact_aircraft_route` (~625 k rows).
-- [ ] Record final row counts in `SUBMISSION_REPORT.md` after the enlarged load.
+- [x] Sample raised to 25%: `raw_id % 4 = 0` (2,932,587 rows) in `07_fact_loads.sql` (D1).
+- [x] Applied the same decision to `fact_aircraft_route` (2,912,318 rows).
+- [x] Recorded final row counts in `README.md`, `SUBMISSION_REPORT.md` and `PHASE2_EVALUATION_PREP.md` after the live reload.
 
 **Acceptance**
 
@@ -296,7 +296,7 @@ Renaming only the DQ script leaves this numeric order: `00, 01, 02, 03, 04, 06, 
 
 | ID | Decision | Chosen outcome | Blocks | Status |
 |---|---|---|---|---|
-| D1 | Full fact load or larger documented sample (G1) | **25% sample** — `raw_id % 4 = 0`, ~2.93 M flight rows | G2, G3, indexing report | `[x]` |
+| D1 | Full fact load or larger documented sample (G1) | **25% sample** — `raw_id % 4 = 0`, 2,932,587 flight rows (live verified) | G2, G3, indexing report | `[x]` |
 | D2 | KPI mapping (G10) | **Team-defined mapping** — Passengers→Revenue, Flights→Orders, Routes/Airports→Customers, Airline/Season→Channel | Power BI page 1, insights report | `[x]` |
 | D3 | Scope of script renumbering (X4 + G4) | **Full renumber** — `08`→`05`, DQ→`09`; numeric order now matches run order | G5, G6, all docs | `[x]` |
 | D4 | Weather local-time conversion method (X1) | **Pre-convert in ETL** — `stg_weather_clean.observation_local` populated in `05_staging_loads.sql` | Q7 view and chart | `[x]` |

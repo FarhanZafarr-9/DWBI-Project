@@ -37,11 +37,11 @@ Phase 2 is the implementation: three schemas (`project_staging`, `project_dw`, `
 | NOAA weather rows read | 264,364 (30 stations, 2025 only, ends 2025-08-27) |
 | FAA MASTER rows | 319,417 |
 | Dimensions | date 731, time 25, airline 15, airport 2,036, route 7,345, aircraft 319,418, flight status 5, weather condition 3 |
-| Facts | flight ~2.93 M (**25% sample**, confirm after load), route demand 232,281, weather 171,225, aircraft-route ~625 k (**25% sample**) |
+| Facts | flight 2,932,587 (**25% sample**), route demand 232,281, weather 171,047, aircraft-route 2,912,318 (**25% sample**) |
 | DQ result | Target 28 checks: 28 pass, 0 warning, 0 fail; 19/19 FK checks at 0 orphans |
 | Unknown-member usage | 16,448 facts in the earlier 1-in-25 run (INFO); refresh after reload |
 | Cancelled flights | 8,229 in the earlier 1-in-25 sample; 206,801 in the full source |
-| Sample rule | `raw_id % 4 = 0`, no LIMIT (~11,730,351 / 4 ≈ 2.93 M) |
+| Sample rule | `raw_id % 4 = 0`, no LIMIT (11,730,351 clean → 2,932,587 fact rows) |
 
 **Why the small dimensions look odd, and are correct:** each is real members plus the `-1` Unknown. 731 = 730 days (2025 and 2026) + 1. 25 = 24 hours + 1. 15 = 14 carriers + 1. 5 = 4 statuses + 1.
 

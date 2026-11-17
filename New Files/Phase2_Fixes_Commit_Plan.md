@@ -15,7 +15,7 @@
 | 1 | `docs: record D1–D4 decisions and gap status` | D1–D4 | **Yes** | **Farhan** (1/2) |
 | 2 | `fix(phase2): renumber scripts for true run order` | X4 + G4 | **Yes** | Haris Hassaan |
 | 3 | `fix(phase2): relocate Python ETL to Phase2/etl_python` | G5 | **Yes** | Muhammad Zuraiz Anjum |
-| 4 | `fix(phase2): replace hardcoded CSV path with psql variable` | G6 | **Yes** | Zoraiz Rizwan |
+| 4 | `fix(phase2): use repo-relative CSV paths` | G6 | **Yes** | Zoraiz Rizwan |
 | 5 | `feat(phase2): add plain performance baseline copy` | G3 | **Partly** — sample only | Muhammad Zuraiz Anjum |
 | 6 | `fix(phase2): apply flight fact load decision` | G1 | **Yes** — 25% sample (`raw_id % 4 = 0`) applied in `07_fact_loads.sql` | **Farhan** (2/2) |
 | 7 | `fix(phase2): correct reconciliation check and add measure check` | G2 | **Yes** | Haris Hassaan |

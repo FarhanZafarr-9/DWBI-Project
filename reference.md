@@ -67,7 +67,7 @@ reporting objects before they can be called answered.
 
 | Q | Original question | What Phase 2 provides | What we can say now | Still needed |
 |---|---|---|---|---|
-| 1 | Monthly trend in average arrival delay | `fact_flight` × `dim_date`, ~2.93 M (25% sample) sampled rows across 20 months | Summer 2025 peak (~22 min dep / ~18 min arr in July) and September 2025 trough (8.4 / 2.6 min). M1–M8 2026 runs ~1.2 min above 2025. | Line chart in the DQ report; formal view for Power BI. |
+| 1 | Monthly trend in average arrival delay | `fact_flight` × `dim_date`, 2,932,587 rows (25% sample) across 20 months | Summer 2025 peak (~22 min dep / ~18 min arr in July) and September 2025 trough (8.4 / 2.6 min). M1–M8 2026 runs ~1.2 min above 2025. | Line chart in the DQ report; formal view for Power BI. |
 | 2 | Best/worst on-time airlines | `fact_flight` × `dim_airline` (15 rows) | Nothing published yet — the columns are loaded, not ranked. | Simple grouped bar chart + `vw_airline_performance`. |
 | 3 | Worst-delayed routes | `fact_flight` × `dim_route` / `dim_airport` | Nothing published yet. | Top-10 delayed-routes bar chart. |
 | 4 | Delay-cause share by season | Five cause-minute measures × `dim_date.season` | Not analysed. The measures exist but no cause breakdown has been produced. | Stacked bar / 100% stacked column by season. |
@@ -78,7 +78,7 @@ reporting objects before they can be called answered.
 | Q | Original question | What Phase 2 provides | What we can say now | Still needed |
 |---|---|---|---|---|
 | 6 | Congestion, delays, cancellation rates by airport/state | 2,036 airports, `fact_flight` counts, `dim_flight_status` | Sample shows 8,229 cancelled flights (1.8%), with January 2026 the worst month (1,053). Nothing broken out by airport yet. | Top-airport cancellation-rate bar chart; congestion count by hour. |
-| 7 | Visibility/wind/precipitation vs delays | 171,225 full weather fact rows; condition/visibility-band dimension | Weather data is loaded and clean (top stations ~5,720 hourly rows each). **No delay relationship has been tested.** | UTC→local conversion via `dim_airport.time_zone`, then scatter/box plot of delay vs visibility and wind. |
+| 7 | Visibility/wind/precipitation vs delays | 171,047 weather fact rows (local-date filtered); condition/visibility-band dimension | Weather data is loaded and clean (top stations ~5,720 hourly rows each). **No delay relationship has been tested.** | UTC→local conversion via `dim_airport.time_zone`, then scatter/box plot of delay vs visibility and wind. |
 
 ### Group C: Demand (Q8–Q9)
 
@@ -91,7 +91,7 @@ reporting objects before they can be called answered.
 
 | Q | Original question | What Phase 2 provides | What we can say now | Still needed |
 |---|---|---|---|---|
-| 10 | Aircraft age/model vs delays; distinct aircraft per route | `dim_aircraft` 319,418 rows with manufacturer/model/year built; `fact_aircraft_route` ~625 k (25% sample) sampled rows | Nothing published yet. | Age-band vs delay chart; distinct-aircraft-per-route ranking. |
+| 10 | Aircraft age/model vs delays; distinct aircraft per route | `dim_aircraft` 319,418 rows with manufacturer/model/year built; `fact_aircraft_route` 2,912,318 rows (25% sample) | Nothing published yet. | Age-band vs delay chart; distinct-aircraft-per-route ranking. |
 
 ---
 
@@ -136,7 +136,7 @@ rather than papered over:
   conversion and a 2025-only comparison window.
 - **Aircraft and cross-fact analysis is absent.** Q9 and Q10 need joins that have
   not been written.
-- **Sampling.** `fact_flight` is a deterministic ~2.93 M-row **25% sample** of 11,730,351
+- **Sampling.** `fact_flight` is a deterministic 2,932,587-row **25% sample** of 11,730,351
   clean rows (`raw_id % 4 = 0`). It covers all 20 months and preserves the
   monthly shape, but it must be labelled as a sample in every chart caption.
   Route demand, weather, all dimensions and clean staging are full.
@@ -212,9 +212,10 @@ figures only. The real dashboards, charts and marts belong to Phase 3.
 ## 7. Ground rules for anyone writing this up
 
 - Use only figures that appear in the markdown reports. The current headline
-  numbers are **~2.93 M (25% sample) sampled flights / 20 months**, **27 pass / 1 warn / 0
-  fail**, **232,281 route-demand rows**, **171,225 weather rows**, and **8,229
-  cancelled flights with delay measures cleared**.
+  numbers are **2,932,587 flights (25% sample) / 20 months**, **27 pass / 1 warn / 0
+  fail** from the earlier validation run (refresh after DQ re-run), **232,281
+  route-demand rows**, **171,047 weather rows**, and **8,229 cancelled flights with
+  delay measures cleared** from the earlier 1-in-25 run.
 - Never present the sampled flight fact as a full load, and never compare 2025
   full-year totals with 2026 partial-year totals.
 - Label `UNK-UNK` as the Unknown member, not as a real route.
