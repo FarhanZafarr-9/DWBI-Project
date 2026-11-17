@@ -183,13 +183,9 @@ The row exists in the dimension but appears in no Top-N result.
 
 ## G9. Hierarchies
 
-- [ ] Verify these columns exist and are populated:
-  - `dim_date`: `year`, `quarter`, `month`, `month_name`, `week_of_year`, `is_holiday`, `season`
-  - `dim_airport`: `region`, `state`, `city`, `airport_name`, `iata_code`
-  - `dim_airline`: `airline_name`, `carrier_code`
-  - `dim_route`: `origin_code`, `dest_code`, `route_name`, `distance_band`
-- [ ] Run one `ROLLUP` smoke test (State → Airport) and one `CUBE` (Airline × Season).
-- [ ] If anything is missing, `ALTER TABLE` + backfill **before** writing Phase 3 SQL.
+- [x] Verified all 18 hierarchy columns exist in `project_dw` (7 date, 5 airport, 2 airline, 4 route). No `ALTER TABLE` or backfill needed.
+- [x] Added `Phase3/02_olap_queries.sql` with a `ROLLUP` (State → Airport) and a `CUBE` (Airline × Season), both labelled with `GROUPING()`.
+- [x] Ran both smoke tests live: subtotal rows (`ALL AIRPORTS`, `ALL SEASONS`) appear with the expected grouping flags.
 
 **Acceptance:** both queries run and produce labelled subtotal rows.
 
