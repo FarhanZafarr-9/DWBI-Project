@@ -30,14 +30,61 @@ views to Power BI. `etl_batch` and `etl_run_log` record every run alongside the 
 
 ---
 
+## Thesis and narrative order
+
+**The report answers one question: what affects flight delays, and how does that
+affect passengers?** Year-over-year change is a supporting slice, not the headline.
+The Phase 1 proposal said "no multi-year trends"; the like-for-like Jan–Aug comparison
+is a documented extension made possible by the extra 2026 data, and it never replaces
+the factor analysis.
+
+The sections follow the evidence chain:
+
+1. **Establish the effect.** Reliability varies by month, hour and airport — the
+   trend and cancellation views establish that delays are not uniform.
+2. **Identify the causes.** Delay-cause share by season (carrier, weather, NAS,
+   security, late aircraft), then the weather join, hour/weekday congestion and
+   aircraft-age/model factors. This is the "what affects aviation" half.
+3. **Show the consequence.** Load factors and high-demand / low-reliability routes
+   connect delays to passengers. This is the "how it affects" half and the strongest
+   business payoff.
+4. **Close with the opportunity.** Busy routes with poor on-time performance are
+   where reliability improvements matter most.
+
+Every chart caption states the population it uses: either the 25% deterministic
+sample (`raw_id % 4 = 0`), the full T-100 demand fact, or a like-for-like M1–M8
+window. Raw counts from the sampled flight fact are never presented as full volumes.
+
+---
+
+## Scope reconciliation: Phase 1 intent → Phase 2 delivery
+
+The submitted Phase 1 PDFs are **not** rewritten. This table and `PROJECT_CONTEXT.md`
+are the single reconciliation point for an evaluator:
+
+| Phase 1 intent | Phase 2 delivery |
+|---|---|
+| One calendar year (2025) | 2025 + 2026 Jan–Aug (like-for-like YoY on M1–M8 only) |
+| Weather for 15 airports | 30 NOAA stations |
+| Schema `dw` | `project_staging` / `project_dw` / `project_reporting` |
+| "No multi-year trends" | YoY added as a documented, supporting extension |
+
+Two further scope facts carry into Phase 3:
+
+- **No fare data.** DB1B was dropped, so revenue is represented by passengers and
+  seats from `fact_route_demand`. There is no customer entity.
+- **No 2026 weather.** NOAA ends 2025-08-27, so a weather YoY chart is impossible
+  with these sources. Weather factors are analysed on 2025 only.
+
+---
+
 ## Report outline
 
-The remaining sections are built from the Phase 3 views and queries. Each insight will
-cite the view or query it came from, and every chart caption will state the 25% sample
-or the like-for-like period used.
+Remaining sections are built from the Phase 3 views and queries. Each insight cites
+the view or query it came from.
 
 1. KPI mapping decision (the handout's Revenue / Orders / Customers / Channel labels)
-2. Thesis: factors → delays → passenger impact
+2. Thesis and scope reconciliation *(above)*
 3. Delay-cause analysis by season
 4. Weather, congestion and aircraft-age factors
 5. Demand versus reliability

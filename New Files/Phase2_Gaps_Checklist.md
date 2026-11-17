@@ -278,7 +278,8 @@ Renaming only the DQ script leaves this numeric order: `00, 01, 02, 03, 04, 06, 
   - schema `dw` → `project_staging` / `project_dw` / `project_reporting`;
   - "no multi-year trends" → like-for-like YoY as a documented extension.
 - [x] Do **not** rewrite the submitted Phase 1 PDFs.
-- [ ] Keep YoY as a supporting slice, not the headline; restate the thesis as *factors → delays → passenger impact* in the Phase 3 report.
+- [x] Restated the thesis as **factors → delays → passenger impact** in `Phase3/Business_Insights_Report.md`; YoY is an explicitly supporting slice.
+- [x] Added the Phase 1 → Phase 2 scope reconciliation and the no-fare / no-2026-weather facts to the same report.
 
 **Acceptance:** an evaluator can reconcile Phase 1 intent with Phase 2 delivery in one place.
 
