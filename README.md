@@ -136,21 +136,27 @@ DWBI-Project/
 ├── Phase1/
 │   ├── 01_Project_Documentation/  # proposal, requirements, 10 questions, grain, schema
 │   └── 02_Data_Pack/              # reference CSVs + Python download/build/verify scripts
-└── Phase2/
-    ├── etl_python/                # 05_prepare_staging.py (flat CSV builder)
-    ├── 00_create_database.sql
-    ├── 01_create_schemas.sql
-    ├── 02_staging_tables.sql
-    ├── 03_dw_tables.sql
-    ├── 04_seed_dimensions.sql
-    ├── 05_staging_loads.sql
-    ├── 06_dimension_loads.sql
-    ├── 07_fact_loads.sql
-    ├── 08_performance_baseline.sql
-    ├── 09_data_quality_checks.sql
-    ├── 99_reset_database.sql      # destructive: drops all project schemas
-    ├── DATA_CLEANING_REPORT.md / Data_Cleaning_Report.pdf
-    └── DATA_QUALITY_REPORT.md  / Data_Quality_Report.pdf
+├── Phase2/
+│   ├── etl_python/                # 05_prepare_staging.py (flat CSV builder)
+│   ├── 00_create_database.sql
+│   ├── 01_create_schemas.sql
+│   ├── 02_staging_tables.sql
+│   ├── 03_dw_tables.sql
+│   ├── 04_seed_dimensions.sql
+│   ├── 05_staging_loads.sql
+│   ├── 06_dimension_loads.sql
+│   ├── 07_fact_loads.sql
+│   ├── 08_performance_baseline.sql
+│   ├── 09_data_quality_checks.sql
+│   ├── 99_reset_database.sql      # destructive: drops all project schemas
+│   ├── DATA_CLEANING_REPORT.md / Data_Cleaning_Report.pdf
+│   └── DATA_QUALITY_REPORT.md  / Data_Quality_Report.pdf
+├── Phase3/
+│   ├── 02_olap_queries.sql
+│   ├── 03_reporting_views.sql
+│   ├── 04_factor_analysis_views.sql
+│   └── Business_Insights_Report.md
+└── Planning/                      # gap checklists, plans, lab outlines
 ```
 
 Large raw source files are gitignored; only scripts, reference CSVs, SQL and reports
@@ -256,3 +262,18 @@ The Phase 2 gaps above are inputs to Phase 3, not failures:
 - Business Insights Report + final presentation — the "what affects / how it affects" story
 
 See `reference.md` for the full Phase 1 intent → Phase 2 delivery → Phase 3 handover mapping.
+
+---
+
+## 9. Team collaboration & contributions
+
+All team members contributed collaboratively across the entire data warehouse lifecycle, participating in architecture reviews, ETL implementation, and testing. Key collaborative focus areas included:
+
+| Member | Roll Number | Primary Focus Areas |
+|---|---|---|
+| **Farhan** | 23L-2589 | Dimensional modeling, table partitioning, overall quality validation & project reporting |
+| **Haris Hassaan** | 23L-2642 | Pipeline run-order refactoring, fact load optimization, reporting layer views & architecture mapping |
+| **Muhammad Zuraiz Anjum** | 23L-2547 | Staging transformations & cleaning logic, multidimensional OLAP queries & factor analysis |
+| **Zoraiz Rizwan** | 23L-6008 | Systematic sampling mechanics, ETL audit logging & re-run safety, performance baseline benchmarks |
+
+> *Note: Core schemas, fact/dimension loads, data quality checks, and analytical views were developed iteratively with peer review, ensuring all members share an understanding of the end-to-end pipeline.*
