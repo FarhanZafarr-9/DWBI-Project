@@ -137,15 +137,17 @@ DWBI-Project/
 │   ├── 01_Project_Documentation/  # proposal, requirements, 10 questions, grain, schema
 │   └── 02_Data_Pack/              # reference CSVs + Python download/build/verify scripts
 └── Phase2/
+    ├── etl_python/                # 05_prepare_staging.py (flat CSV builder)
     ├── 00_create_database.sql
     ├── 01_create_schemas.sql
     ├── 02_staging_tables.sql
     ├── 03_dw_tables.sql
     ├── 04_seed_dimensions.sql
-    ├── 09_data_quality_checks.sql
+    ├── 05_staging_loads.sql
     ├── 06_dimension_loads.sql
     ├── 07_fact_loads.sql
-    ├── 05_staging_loads.sql
+    ├── 08_performance_baseline.sql
+    ├── 09_data_quality_checks.sql
     ├── 99_reset_database.sql      # destructive: drops all project schemas
     ├── DATA_CLEANING_REPORT.md / Data_Cleaning_Report.pdf
     └── DATA_QUALITY_REPORT.md  / Data_Quality_Report.pdf
@@ -163,7 +165,7 @@ Requires PostgreSQL 18 and psql. All scripts are re-runnable.
 ```bash
 pip install -r Phase1/02_Data_Pack/requirements.txt
 python Phase2/etl_python/05_prepare_staging.py --batch-id 1
-psql -d aviation_dw -v data_dir='./Phase1/02_Data_Pack/data/cleaned_data' -f Phase2/05_staging_loads.sql
+psql -d aviation_dw -f Phase2/05_staging_loads.sql
 ```
 
 Full script order:
@@ -176,12 +178,14 @@ flowchart LR
     D --> E["05_staging_loads.sql<br/>raw → clean"]
     E --> F["06_dimension_loads.sql"]
     F --> G["07_fact_loads.sql"]
-    G --> H["09_data_quality_checks.sql"]
+    G --> H["08_performance_baseline.sql<br/>plain copy for indexing tests"]
+    H --> I["09_data_quality_checks.sql"]
 ```
 
 Filename order now matches run order: `05` loads staging, `06`/`07` load the DW,
-`09` runs the checks last. `99` is an optional teardown script. See `Phase2/README.md`
-for details and the `data_dir` variable used by `05_staging_loads.sql`.
+`08` builds the plain baseline, and `09` runs the checks last. `99` is an optional
+teardown script. See `Phase2/README.md` for details. Run `05_staging_loads.sql`
+from the repo root; its `\copy` paths are relative.
 
 ---
 

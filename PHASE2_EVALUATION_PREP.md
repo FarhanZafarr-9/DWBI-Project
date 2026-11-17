@@ -3,7 +3,7 @@
 **Project:** Null Pointers, Aviation Reliability & Performance Data Warehouse (DL3004)
 **Phase 2 weight:** 40 marks (Database 10, ETL 15, Surrogate Keys 5, Data Quality 10)
 
-**Basis for this file.** Repo README, `PROJECT_CONTEXT.md`, `SUBMISSION_REPORT.md`, the two Phase 2 reports, `reference.md`, and all nine Phase 2 SQL files (`00`-`09`, with no `08`; `99` is teardown), read in full. **Not read:** the Phase 1 design documents other than the proposal. The Python step `05_prepare_staging.py` was read in full.
+**Basis for this file.** Repo README, `PROJECT_CONTEXT.md`, `SUBMISSION_REPORT.md`, the two Phase 2 reports, `reference.md`, and all ten Phase 2 SQL files (`00`-`09`; `99` is teardown), read in full. **Not read:** the Phase 1 design documents other than the proposal. The Python step `05_prepare_staging.py` was read in full.
 
 ---
 
@@ -51,7 +51,7 @@ Phase 2 is the implementation: three schemas (`project_staging`, `project_dw`, `
 
 1. **Architecture (1 min).** Source files, raw staging, clean staging, warehouse, reporting. Use Figure 2 from the Data Cleaning Report.
 2. **Schema (2 min).** Star schema figure: `fact_flight` in the centre, 7 dimensions, `dim_airport` used for origin and destination. Mention the other 3 facts and their grains.
-3. **ETL run order (2 min).** `00` to `04` setup, then `05_prepare_staging.py`, `05_staging_loads.sql`, `06`, `07`, and `09` DQ last. Filename order now matches the real run order.
+3. **ETL run order (2 min).** `00` to `04` setup, then `05_prepare_staging.py`, `05_staging_loads.sql`, `06`, `07`, `08` baseline, and `09` DQ last. Filename order now matches the real run order.
 4. **Cleaning (2 min).** Before and after table: `1.00` to true, `150000.00` to 150000, `+0050,1` to 5.0 C, unmatched tail number to `-1`.
 5. **Surrogate keys (1 min).** Live query 7.3.
 6. **Data quality (2 min).** Scorecard, then live query 7.2 and the warning explanation.
@@ -219,7 +219,7 @@ Do **not** run `99_reset_database.sql` during the demo; it drops all three schem
 | 5 | Weather condition dimension has only CLEAR / PRECIP (plus Unknown) | Design listed Clear, Rain, Snow, Fog, Storm and visibility bands | Explain it as a simplification from packed NOAA fields; UTC observations are now converted to airport local time in ETL (D4) |
 | 6 | Empty `project_reporting` | Architecture in the handout ends at reporting | Say views are Phase 3; optionally add 2 simple views (monthly delay, route load factor) beforehand |
 | 7 | Proposal says one year and 15 airports | Implementation is 2025-01 to 2026-08 and 30 stations | Update the proposal wording or be ready to explain it as a deliberate upgrade |
-| 8 | CSV path is now parameterized in `05_staging_loads.sql` | Earlier versions hardcoded `C:\Projects\DWBI-Project` | Run with `psql -v data_dir='./Phase1/02_Data_Pack/data/cleaned_data'`; no absolute path remains |
+| 8 | CSV paths are relative in `05_staging_loads.sql` | Earlier versions hardcoded `C:\Projects\DWBI-Project` | Run psql from the repo root with `psql -d aviation_dw -f Phase2/05_staging_loads.sql`; no absolute path remains |
 | 9 | Text standardisation is `btrim()` and type casts only | Handout example is `" lahore "` / `"LAHORE"` to `Lahore` (case standardisation) | Say source codes are already upper case; or add `upper(btrim())` for codes and `initcap()` for city and airport names in `05` before the evaluation |
 | 10 | `05` appends to raw tables on every run | A second run doubles raw rows, clean rows, rejects and audit rows | Do not re-run `05` live until X6 adds a truncate; if needed, re-run `02` first |
 | 11 | Audit log covers staging only (7 rows, no `rows_read` or `rows_rejected`) | ETL is the biggest mark component | Show `etl_batch`, the 7 log rows and `stg_rejected_rows`; mention that dimension and fact steps are logged through `etl_batch_id` on each fact row |

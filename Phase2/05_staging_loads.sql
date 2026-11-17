@@ -1,12 +1,11 @@
 -- Section 0: how to run
--- Run order: 00 -> 01 -> 02 -> 03 -> 04 -> 05 -> 06 -> 07 -> 09 -> (99 to reset)
+-- Run order: 00 -> 01 -> 02 -> 03 -> 04 -> Python -> 05 -> 06 -> 07 -> 08 -> 09 -> (99 to reset)
 -- Prerequisite: python Phase2/etl_python/05_prepare_staging.py --batch-id 1
 -- This file uses psql \copy (client-side), so run it with psql, not pgAdmin:
---   psql -d aviation_dw -v data_dir='./Phase1/02_Data_Pack/data/cleaned_data' -f Phase2/05_staging_loads.sql
--- Override -v data_dir for a different checkout location.
+--   psql -d aviation_dw -f Phase2/05_staging_loads.sql
+-- Run psql from the repo root; the CSV paths below are relative to it.
+-- psql does not substitute variables inside \copy arguments, so no -v data_dir is used.
 -- Batch 1 is the full 2025 + 2026 load; use another id for a later run.
-
-\set data_dir './Phase1/02_Data_Pack/data/cleaned_data'
 
 -- Section 1: ETL batch
 INSERT INTO project_staging.etl_batch (batch_id, notes)
@@ -15,21 +14,21 @@ VALUES (1, 'Full load of 2025 and 2026 sources')
 ON CONFLICT (batch_id) DO NOTHING;
 
 -- Section 2: raw files -> raw staging (flat CSVs from 05_prepare_staging.py)
-\copy project_staging.stg_flight_raw (batch_id, source_file, flight_date, reporting_airline, tail_number, flight_number, origin, dest, crs_dep_time, dep_delay, taxi_out, taxi_in, arr_delay, cancelled, cancellation_code, diverted, air_time, distance, carrier_delay, weather_delay, nas_delay, security_delay, late_aircraft_delay) FROM :'data_dir'/stg_flight_raw.csv WITH (FORMAT csv, HEADER true)
+\copy project_staging.stg_flight_raw (batch_id, source_file, flight_date, reporting_airline, tail_number, flight_number, origin, dest, crs_dep_time, dep_delay, taxi_out, taxi_in, arr_delay, cancelled, cancellation_code, diverted, air_time, distance, carrier_delay, weather_delay, nas_delay, security_delay, late_aircraft_delay) FROM ./Phase1/02_Data_Pack/data/cleaned_data/stg_flight_raw.csv WITH (FORMAT csv, HEADER true)
 
-\copy project_staging.stg_route_demand_raw (batch_id, source_file, year, month, unique_carrier, origin, dest, passengers, seats, departures_performed, service_class) FROM :'data_dir'/stg_route_demand_raw.csv WITH (FORMAT csv, HEADER true)
+\copy project_staging.stg_route_demand_raw (batch_id, source_file, year, month, unique_carrier, origin, dest, passengers, seats, departures_performed, service_class) FROM ./Phase1/02_Data_Pack/data/cleaned_data/stg_route_demand_raw.csv WITH (FORMAT csv, HEADER true)
 
-\copy project_staging.stg_weather_raw (batch_id, source_file, icao_code, observation_ts, tmp, vis, wnd, aa1, mw1, aw1) FROM :'data_dir'/stg_weather_raw.csv WITH (FORMAT csv, HEADER true)
+\copy project_staging.stg_weather_raw (batch_id, source_file, icao_code, observation_ts, tmp, vis, wnd, aa1, mw1, aw1) FROM ./Phase1/02_Data_Pack/data/cleaned_data/stg_weather_raw.csv WITH (FORMAT csv, HEADER true)
 
-\copy project_staging.stg_faa_master_raw (batch_id, source_file, n_number, mfr_mdl_code, year_mfr, type_engine) FROM :'data_dir'/stg_faa_master_raw.csv WITH (FORMAT csv, HEADER true)
+\copy project_staging.stg_faa_master_raw (batch_id, source_file, n_number, mfr_mdl_code, year_mfr, type_engine) FROM ./Phase1/02_Data_Pack/data/cleaned_data/stg_faa_master_raw.csv WITH (FORMAT csv, HEADER true)
 
-\copy project_staging.stg_faa_acftref_raw (batch_id, source_file, code, mfr, model) FROM :'data_dir'/stg_faa_acftref_raw.csv WITH (FORMAT csv, HEADER true)
+\copy project_staging.stg_faa_acftref_raw (batch_id, source_file, code, mfr, model) FROM ./Phase1/02_Data_Pack/data/cleaned_data/stg_faa_acftref_raw.csv WITH (FORMAT csv, HEADER true)
 
-\copy project_staging.stg_airport_raw (batch_id, source_file, iata_code, icao_code, airport_name, city, state, region, latitude, longitude, elevation_ft, airport_type, time_zone) FROM :'data_dir'/stg_airport_raw.csv WITH (FORMAT csv, HEADER true)
+\copy project_staging.stg_airport_raw (batch_id, source_file, iata_code, icao_code, airport_name, city, state, region, latitude, longitude, elevation_ft, airport_type, time_zone) FROM ./Phase1/02_Data_Pack/data/cleaned_data/stg_airport_raw.csv WITH (FORMAT csv, HEADER true)
 
-\copy project_staging.stg_airline_raw (batch_id, source_file, carrier_code, airline_name) FROM :'data_dir'/stg_airline_raw.csv WITH (FORMAT csv, HEADER true)
+\copy project_staging.stg_airline_raw (batch_id, source_file, carrier_code, airline_name) FROM ./Phase1/02_Data_Pack/data/cleaned_data/stg_airline_raw.csv WITH (FORMAT csv, HEADER true)
 
-\copy project_staging.stg_holiday_raw (batch_id, source_file, holiday_date, holiday_name) FROM :'data_dir'/stg_holiday_raw.csv WITH (FORMAT csv, HEADER true)
+\copy project_staging.stg_holiday_raw (batch_id, source_file, holiday_date, holiday_name) FROM ./Phase1/02_Data_Pack/data/cleaned_data/stg_holiday_raw.csv WITH (FORMAT csv, HEADER true)
 
 -- Section 3: rejected flight rows (missing key fields or malformed date)
 INSERT INTO project_staging.stg_rejected_rows

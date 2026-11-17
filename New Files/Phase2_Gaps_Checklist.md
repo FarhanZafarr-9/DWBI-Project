@@ -24,7 +24,7 @@ Owner column is intentionally blank — assign names before starting.
 |---|---|---|---|---|
 | G1 | `fact_flight` and `fact_aircraft_route` are sampled (now 25%) | High | | `[~]` |
 | G2 | Reconciliation check warns because of the sample | High | | `[~]` |
-| G3 | No un-indexed / non-partitioned performance baseline | High | | `[ ]` |
+| G3 | No un-indexed / non-partitioned performance baseline | High | | `[x]` |
 | G4 | DQ script numbered `05` but must run last | Medium | | `[~]` |
 | G5 | Python ETL lives under `Phase1/`, not `Phase2/` | Medium | | `[x]` |
 | G6 | Hardcoded CSV path in staging load script | Medium | | `[x]` |
@@ -84,10 +84,10 @@ ORDER BY passed, check_name;
 
 ## G3. Performance baseline
 
-- [ ] `CREATE SCHEMA project_perf;`
-- [ ] `CREATE TABLE project_perf.fact_flight_plain AS SELECT * FROM project_dw.fact_flight;`
-- [ ] `ANALYZE project_perf.fact_flight_plain;`
-- [ ] Keep this copy out of DQ and FK checks.
+- [x] Created `project_perf` schema in `Phase2/08_performance_baseline.sql`.
+- [x] Created `project_perf.fact_flight_plain AS SELECT * FROM project_dw.fact_flight`.
+- [x] Ran `ANALYZE project_perf.fact_flight_plain` in the script.
+- [x] Kept the copy out of DQ and FK checks (only `project_*` DW tables are checked).
 
 **Acceptance**
 
@@ -123,15 +123,15 @@ Both counts equal. Baseline is used for every "before" `EXPLAIN ANALYZE`.
 
 ## G6. Hardcoded CSV path
 
-- [x] Replaced the absolute CSV path in `05_staging_loads.sql` with a psql variable:
+- [x] Replaced the absolute CSV path in `05_staging_loads.sql` with a repo-relative path:
 
   ```sql
-  \set data_dir './Phase1/02_Data_Pack/data/cleaned_data'
-  \copy project_staging.stg_flight_raw FROM :'data_dir'/stg_flight_raw.csv WITH (FORMAT csv, HEADER true)
+  \copy project_staging.stg_flight_raw FROM ./Phase1/02_Data_Pack/data/cleaned_data/stg_flight_raw.csv WITH (FORMAT csv, HEADER true)
   ```
 
-- [x] Documented `psql -v data_dir=...` in `README.md` and `Phase2/README.md`.
-- [x] Grepped scripts for absolute paths — no hits after the relative default above.
+- [x] Documented `psql -d aviation_dw -f Phase2/05_staging_loads.sql` from the repo root.
+- [x] Grepped scripts for absolute paths — no hits.
+- [x] Live run proved psql does **not** substitute variables inside `\copy` arguments (both `:'data_dir'/...` and `:data_dir/...` failed), so the portable solution is a relative literal path, not a psql variable.
 
 **Acceptance**
 
@@ -217,6 +217,7 @@ The row exists in the dimension but appears in no Top-N result.
 ## X1. Weather → delay join not built
 
 - [x] Convert NOAA UTC hours to airport local time in ETL via `stg_airport_raw.time_zone` → `stg_weather_clean.observation_local` (D4).
+- [x] Live load caught the 2024-12-31 boundary created by local conversion; `07_fact_loads.sql` now filters local dates to `2025-01-01`–`2026-08-31`.
 - [ ] Restrict to **2025-01-01 → 2025-08-27** — no 2026 weather exists.
 - [ ] Build `project_reporting.vw_weather_delay` joined on airport + date + hour.
 - [ ] State plainly that weather YoY is impossible with these sources.
@@ -259,7 +260,7 @@ Renaming only the DQ script leaves this numeric order: `00, 01, 02, 03, 04, 06, 
 - [x] Renumbered staging loads: `08_staging_loads.sql` → `05_staging_loads.sql` (D3).
 - [x] Kept `06_dimension_loads.sql` and `07_fact_loads.sql`.
 - [x] Kept DQ as `09_data_quality_checks.sql` (G4).
-- [x] Resulting order: `00 → 01 → 02 → 03 → 04 → 05 → 06 → 07 → 09` (then Python between `04` and `05`).
+- [x] Resulting order: `00 → 01 → 02 → 03 → 04 → Python → 05 → 06 → 07 → 08 → 09` (G3 baseline at `08`).
 - [x] Updated every run-order diagram and command list.
 - [ ] Verify with a fresh database run in plain filename order (no `psql` on this machine).
 

@@ -14,11 +14,13 @@ All SQL is PostgreSQL. Nothing in this folder executes itself; run the scripts i
 | 6 | `05_staging_loads.sql` | Load raw sources into staging, then clean them |
 | 7 | `06_dimension_loads.sql` | Clean staging -> dimensions |
 | 8 | `07_fact_loads.sql` | Clean staging -> facts |
-| 9 | `09_data_quality_checks.sql` | Write results to `project_staging.dq_check_result` |
+| 9 | `08_performance_baseline.sql` | Plain unpartitioned copy of `fact_flight` for indexing tests |
+| 10 | `09_data_quality_checks.sql` | Write results to `project_staging.dq_check_result` |
 | - | `99_reset_database.sql` | Optional: drop everything and start again |
 
 Filename order now matches run order: `05` loads staging, `06`/`07` load the DW,
-`09` runs the DQ checks last. Every script is re-runnable.
+`08` builds the plain baseline, and `09` runs the DQ checks last. Every script is
+re-runnable.
 
 ## Before step 6
 
@@ -32,10 +34,12 @@ That writes eight `stg_*_raw.csv` files into `Phase1/02_Data_Pack/data/cleaned_d
 `05_staging_loads.sql` loads them with psql `\copy`, so run that file with psql:
 
 ```
-psql -d aviation_dw -v data_dir='./Phase1/02_Data_Pack/data/cleaned_data' -f Phase2/05_staging_loads.sql
+psql -d aviation_dw -f Phase2/05_staging_loads.sql
 ```
 
-Override `-v data_dir` for a different checkout; no absolute paths are hardcoded in the SQL.
+Run psql from the repo root. The `\copy` paths in `05_staging_loads.sql` are relative
+to the repo root; there are no absolute paths in the SQL. psql does not substitute
+variables inside `\copy` arguments, so no `-v data_dir` option is used.
 
 ## Known data gaps
 
