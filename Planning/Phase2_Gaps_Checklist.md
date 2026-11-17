@@ -1,7 +1,7 @@
 # Phase 2 Gap Closure Checklist
 
 **DL3004 Final Project | Team: Null Pointers**
-**Source:** `New Files/Phase2_Gaps_and_Phase3_Plan.md` (G1–G10) + additional gaps found in project review (X1–X6)
+**Source:** `Planning/Phase2_Gaps_and_Phase3_Plan.md` (G1–G10) + additional gaps found in project review (X1–X6)
 **Last updated:** 2026-11-27
 
 > **Overall definition of done:** a fresh database loads by running scripts in plain numeric order; DQ shows 30/30 pass with INFO rows documented rather than warnings; no absolute paths remain in tracked scripts; reporting views exclude Unknown members; YoY compares Jan–Aug only; and every Phase 3 deliverable still answers the core question — *which factors drive delays, and what does that cost?*

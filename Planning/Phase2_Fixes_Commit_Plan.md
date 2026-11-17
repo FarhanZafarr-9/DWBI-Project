@@ -1,7 +1,7 @@
 # Phase 2 Fixes — Commit Plan
 
 **DL3004 Final Project | Null Pointers**
-**Source:** `New Files/Phase2_Gaps_Checklist.md`
+**Source:** `Planning/Phase2_Gaps_Checklist.md`
 **Scope:** Phase 2 gap closure only — 14 commits. Phase 3 deliverables are tracked separately.
 
 > Farhan is intentionally limited to **2 commits** because he has already made most of the existing commits. The remaining 12 are distributed across the other three members based on the areas discussed.
