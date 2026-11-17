@@ -28,6 +28,24 @@ the quality gate quarantines malformed rows; Silver applies types and standardis
 the dimensional DW holds conformed dimensions and four facts; Gold exposes reporting
 views to Power BI. `etl_batch` and `etl_run_log` record every run alongside the layers.
 
+### KPI mapping decision (D2)
+
+The Phase 3 handout uses Retail-style KPIs. The team agreed this mapping; no separate
+instructor sign-off is needed. Use the names in the right-hand column **verbatim** as
+Power BI field and measure names so the dashboard and this report match.
+
+| Handout KPI | Project equivalent | Power BI name |
+|---|---|---|
+| Revenue | Passengers / seats from `fact_route_demand` | `Passengers`, `Seats` |
+| Orders | Flights operated — `COUNT(*)` from `fact_flight` | `Flights` |
+| Customers | Distinct routes or airports served | `Routes Served`, `Airports Served` |
+| Channel | Airline or Season | `Airline`, `Season` |
+| Product → Category → Region | Route → Airport → State | `Route`, `Airport`, `State` |
+
+There is no fare data and no customer entity in the sources, so "Revenue" and
+"Customers" are explicitly represented by the closest available measures. Every
+chart that uses a sampled count is labelled as such; see the limitations section.
+
 ---
 
 ## Thesis and narrative order

@@ -207,8 +207,8 @@ The row exists in the dimension but appears in no Top-N result.
 | Channel | Airline or Season |
 | Product → Category → Region | Route → Airport → State |
 
-- [ ] Put the agreed table on page 1 of the Business Insights report.
-- [ ] Use identical names in the Power BI model.
+- [x] Put the agreed table on page 1 of `Phase3/Business_Insights_Report.md`, with a `Power BI name` column fixing the field labels.
+- [x] Identical names are specified for the Power BI model (`Passengers`, `Seats`, `Flights`, `Routes Served`, `Airports Served`, `Airline`, `Season`, `Route`, `Airport`, `State`).
 
 **Acceptance:** written confirmation recorded in `PROJECT_CONTEXT.md` or the report.
 
