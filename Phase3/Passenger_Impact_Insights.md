@@ -4,7 +4,7 @@
 **Scope:** Phase 3 consequence analysis — demand, reliability, like-for-like YoY, decisions  
 **Evidence:** `Phase3/01_analytical_queries.sql` (Q8, Q9, Q1),
 `Phase3/03_reporting_views.sql`, `reference.md`  
-**Format note:** Markdown is the source of truth for the PDF; no PDF is committed.
+**Format note:** Markdown is the source of truth; generated PDF: `Phase3/Reports/Passenger_Impact_Insights.pdf`.
 
 ---
 

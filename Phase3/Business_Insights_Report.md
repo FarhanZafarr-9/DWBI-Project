@@ -2,8 +2,7 @@
 
 **Project:** Null Pointers — DL3004 Final Project  
 **Scope:** Phase 3 OLAP analytics, performance optimisation and BI dashboard  
-**Format note:** this Markdown file is the source-of-truth outline for the PDF report. The
-PDF is generated from it later; no PDF is committed.
+**Format note:** Markdown is the source of truth; generated PDF: `Phase3/Reports/Business_Insights_Report.pdf`.
 
 **Evidence:** `Indexing_Performance_Report.md`, `Delay_Factor_Insights.md`,
 `Passenger_Impact_Insights.md`, `Dashboard_Specification.md`,

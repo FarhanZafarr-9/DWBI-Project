@@ -173,7 +173,7 @@ All these views already filter `-1` Unknown members internally, so no chart can 
 2. Add the DAX measures; check `Flights` matches the monthly view and `Passengers` matches Q8.
 3. Build pages 1 → 2 → 3 in the order above.
 4. Set the `Jan–Aug` default filter and test that YoY blanks outside that window.
-5. Export three screenshots into the Phase 3 screenshot PDF (generated later, not committed here).
+5. Export three screenshots into the Phase 3 screenshot PDF (not in the repo; dashboard screenshots and the `.pbix` are the only remaining Phase 3 artefacts).
 
 **Acceptance checks.** Page 1 cards show the 25% sample label; page 2 weather visual carries
 the 2025-only caption; page 3 quadrant excludes `UNK-UNK`; all three screenshots exist.

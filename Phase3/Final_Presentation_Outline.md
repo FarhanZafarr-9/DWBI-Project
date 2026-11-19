@@ -4,7 +4,7 @@
 **Format:** 12 slides, ~12 minutes plus questions  
 **Rule:** every chart caption states its population — 25% flight sample, full T-100 demand,
 or like-for-like Jan–Aug.  
-**Format note:** Markdown is the source of truth; the PPT is created from it later.
+**Format note:** Markdown is the source of truth; final deck: `Phase3/Presentation/Aviation_Reliability_and_Performance_Final_Presentation.pptx`, speaker notes: `Phase3/Presentation/Presentation_Prep_Guide.pdf`.
 
 ---
 

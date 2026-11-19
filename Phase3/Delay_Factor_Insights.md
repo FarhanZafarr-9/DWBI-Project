@@ -4,7 +4,7 @@
 **Scope:** Phase 3 factor analysis — causes, weather, schedule, congestion, aircraft  
 **Evidence:** `Phase3/01_analytical_queries.sql` (Q4–Q7, Q10a) and
 `Phase3/04_factor_analysis_views.sql`  
-**Format note:** Markdown is the source of truth for the PDF; no PDF is committed.
+**Format note:** Markdown is the source of truth; generated PDF: `Phase3/Reports/Delay_Factor_Insights.pdf`.
 
 ---
 

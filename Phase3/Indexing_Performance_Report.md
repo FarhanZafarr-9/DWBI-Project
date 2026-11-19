@@ -4,7 +4,7 @@
 **Scope:** Phase 3, Labs 9–11 (join techniques, indexing, partitioning)  
 **Evidence script:** `Phase3/05_indexing_queries.sql`  
 **Baseline script:** `Phase2/08_performance_baseline.sql`  
-**Format note:** Markdown is the source of truth; a PDF is generated from it later.
+**Format note:** Markdown is the source of truth; generated PDF: `Phase3/Reports/Indexing_Performance_Report.pdf`.
 
 ---
 
