@@ -14,3 +14,8 @@ venv/
 # OS files
 Thumbs.db
 .DS_Store
+
+# Local database dumps (too large for git; shared via GitHub Releases)
+*.dump
+*.backup
+*.sql.gz
