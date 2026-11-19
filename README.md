@@ -374,9 +374,9 @@ All team members contributed collaboratively across the entire data warehouse li
 
 | Member | Roll Number | Primary Focus Areas |
 |---|---|---|
-| **Farhan** | 23L-2589 | Dimensional modeling, table partitioning, overall quality validation & project reporting |
-| **Haris Hassaan** | 23L-2642 | Pipeline run-order refactoring, fact load optimization, reporting layer views & architecture mapping |
-| **Muhammad Zuraiz Anjum** | 23L-2547 | Staging transformations & cleaning logic, multidimensional OLAP queries & factor analysis |
-| **Zoraiz Rizwan** | 23L-6008 | Systematic sampling mechanics, ETL audit logging & re-run safety, performance baseline benchmarks |
+| **Farhan** | 23L-2589 | Dimensional modeling, table partitioning, overall quality validation, project runbook & delay-factor reporting |
+| **Haris Hassaan** | 23L-2642 | Pipeline run-order refactoring, fact load optimization, reporting views, dashboard specification & Phase 3 docs |
+| **Muhammad Zuraiz Anjum** | 23L-2547 | Staging transformations & cleaning logic, OLAP queries, factor-analysis views & passenger-impact insights |
+| **Zoraiz Rizwan** | 23L-6008 | Systematic sampling, ETL audit logging & re-run safety, indexing/performance benchmarks, Power BI dashboard & presentation |
 
-> *Note: Core schemas, fact/dimension loads, data quality checks, and analytical views were developed iteratively with peer review, ensuring all members share an understanding of the end-to-end pipeline.*
+> *Note: Core schemas, fact/dimension loads, data quality checks, analytical views, and Phase 3 deliverables were developed iteratively with peer review, ensuring all members share an understanding of the end-to-end pipeline.*
