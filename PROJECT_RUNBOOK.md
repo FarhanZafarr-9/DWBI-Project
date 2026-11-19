@@ -117,8 +117,8 @@ DWBI-Project/
 │   ├── 03_reporting_views.sql
 │   ├── 04_factor_analysis_views.sql
 │   ├── 05_indexing_queries.sql
-│   ├── *.md                       # insights, indexing report, dashboard spec, outline
-│   ├── Reports/                   # generated PDFs (Business Insights, Delay Factors, Indexing, Passenger Impact)
+│   ├── Docs/                      # Markdown sources: insights, indexing report, dashboard spec, outline, evaluation prep
+│   ├── Reports/                   # generated PDFs (Business Insights, Delay Factors, Indexing, Passenger Impact, Evaluation Prep)
 │   └── Presentation/              # final PPTX + presentation prep PDF
 ├── Planning/                      # gap checklists, plans, lab handouts
 └── Sample SQLS/                   # teammate-owned lab reference; untracked, do not edit
@@ -988,32 +988,34 @@ The Phase 3 handout lists 8 deliverables. The SQL and Markdown sources, the gene
 | 1 | Analytical SQL Queries | SQL | **In repo** | `Phase3/01_analytical_queries.sql` |
 | 2 | OLAP Queries | SQL | **In repo** | `Phase3/02_olap_queries.sql` |
 | 3 | Reporting Views | SQL | **In repo** | `Phase3/03_reporting_views.sql`, `04_factor_analysis_views.sql` |
-| 4 | Indexing Report | PDF | **PDF in repo** | `Phase3/Reports/Indexing_Performance_Report.pdf`; source `Phase3/Indexing_Performance_Report.md` |
-| 5 | Power BI Dashboard | PBIX | **Not in repo** | Build from `Phase3/Dashboard_Specification.md` (3 pages, DAX, views) |
+| 4 | Indexing Report | PDF | **PDF in repo** | `Phase3/Reports/Indexing_Performance_Report.pdf`; source `Phase3/Docs/Indexing_Performance_Report.md` |
+| 5 | Power BI Dashboard | PBIX | **Not in repo** | Build from `Phase3/Docs/Dashboard_Specification.md` (3 pages, DAX, views) |
 | 6 | Dashboard Screenshots | PDF | **Not in repo** | Export `page1_executive.png`, `page2_detailed.png`, `page3_decision.png`; combine into one PDF |
-| 7 | Business Insights Report | PDF | **PDF in repo** | `Phase3/Reports/Business_Insights_Report.pdf`; source `Phase3/Business_Insights_Report.md` |
-| 8 | Final Presentation | PPT | **In repo** | `Phase3/Presentation/Aviation_Reliability_and_Performance_Final_Presentation.pptx`; outline `Phase3/Final_Presentation_Outline.md` |
+| 7 | Business Insights Report | PDF | **PDF in repo** | `Phase3/Reports/Business_Insights_Report.pdf`; source `Phase3/Docs/Business_Insights_Report.md` |
+| 8 | Final Presentation | PPT | **In repo** | `Phase3/Presentation/Aviation_Reliability_and_Performance_Final_Presentation.pptx`; outline `Phase3/Docs/Final_Presentation_Outline.md` |
 
 Additional artefacts already in the repo:
 
 - `Phase2/Data_Cleaning_Report.pdf` and `Phase2/Data_Quality_Report.pdf`.
 - `Phase3/Reports/Delay_Factor_Insights.pdf` and `Phase3/Reports/Passenger_Impact_Insights.pdf` — evidence PDFs for the insight reports.
 - `Phase3/Presentation/Presentation_Prep_Guide.pdf` — speaker-prep companion to the deck.
-- `Phase3/Delay_Factor_Insights.md` — factor analysis evidence.
-- `Phase3/Passenger_Impact_Insights.md` — passenger/consequence evidence.
-- `Phase3/Dashboard_Specification.md` — dashboard build spec.
-- `Phase3/Final_Presentation_Outline.md` — slide-by-slide outline.
+- `Phase3/Reports/Phase3_Evaluation_Prep.pdf` and `Phase3/Docs/PHASE3_EVALUATION_PREP.md` — Phase 3 evaluation Q&A, marks map and numbers to know.
+- `Phase3/Docs/Delay_Factor_Insights.md` — factor analysis evidence.
+- `Phase3/Docs/Passenger_Impact_Insights.md` — passenger/consequence evidence.
+- `Phase3/Docs/Dashboard_Specification.md` — dashboard build spec.
+- `Phase3/Docs/Final_Presentation_Outline.md` — slide-by-slide outline.
 - `PHASE2_EVALUATION_PREP.md` — evaluation Q&A and verified numbers.
 
 ### 14.1 What must be refreshed if data changes
 
 If you rebuild with a different sample or a newer BTS/FAA snapshot, these documents contain hard-coded figures and must be re-checked:
 
-- `Phase3/Indexing_Performance_Report.md` (timings and counts)
-- `Phase3/Delay_Factor_Insights.md` (cause shares, weather averages)
-- `Phase3/Passenger_Impact_Insights.md` (top routes, on-time percentages)
-- `Phase3/Business_Insights_Report.md`
-- `Phase3/Final_Presentation_Outline.md`
+- `Phase3/Docs/Indexing_Performance_Report.md` (timings and counts)
+- `Phase3/Docs/Delay_Factor_Insights.md` (cause shares, weather averages)
+- `Phase3/Docs/Passenger_Impact_Insights.md` (top routes, on-time percentages)
+- `Phase3/Docs/Business_Insights_Report.md`
+- `Phase3/Docs/Final_Presentation_Outline.md`
+- `Phase3/Docs/PHASE3_EVALUATION_PREP.md`
 - `Phase2/DATA_QUALITY_REPORT.md` and `SUBMISSION_REPORT.md`
 - The dashboard captions and the PPT
 
@@ -1113,8 +1115,9 @@ Before saying “I have it running”:
 | `Phase2/README.md` | Phase 2 run order and batch rules |
 | `Phase2/DATA_CLEANING_REPORT.md` | Cleaning rules and final-load figures |
 | `Phase2/DATA_QUALITY_REPORT.md` | Authoritative 30/30 DQ results and performance baseline |
-| `Phase3/Dashboard_Specification.md` | Power BI build spec and DAX |
-| `Phase3/Final_Presentation_Outline.md` | 12-slide presentation plan |
+| `Phase3/Docs/Dashboard_Specification.md` | Power BI build spec and DAX |
+| `Phase3/Docs/Final_Presentation_Outline.md` | 12-slide presentation plan |
+| `Phase3/Docs/PHASE3_EVALUATION_PREP.md` | Phase 3 evaluation Q&A, marks map, numbers to know |
 | `Phase1/02_Data_Pack/README.md` | Data pack contents and download notes |
 | `Phase1/02_Data_Pack/DOWNLOAD_VERIFICATION.md` | Last verified download counts |
 | `Planning/DWBI_Lab_Phase_3.md` | Phase 3 handout requirements |

@@ -157,8 +157,8 @@ DWBI-Project/
 │   ├── 03_reporting_views.sql
 │   ├── 04_factor_analysis_views.sql
 │   ├── 05_indexing_queries.sql
-│   ├── *.md                        # insights, indexing report, dashboard spec, outline
-│   ├── Reports/                    # generated PDFs (Business Insights, Delay Factors, Indexing, Passenger Impact)
+│   ├── Docs/                       # Markdown sources: insights, indexing report, dashboard spec, outline, evaluation prep
+│   ├── Reports/                    # generated PDFs (Business Insights, Delay Factors, Indexing, Passenger Impact, Evaluation Prep)
 │   └── Presentation/               # final PPTX + presentation prep PDF
 └── Planning/                      # gap checklists, plans, lab outlines
 ```
@@ -330,9 +330,10 @@ The Phase 2 gaps above were inputs to Phase 3, not failures. Delivered in SQL + 
 - `01_analytical_queries.sql` — 12 queries answering the 10 business questions
 - `02_olap_queries.sql` — labelled ROLLUP and CUBE
 - `03_reporting_views.sql` / `04_factor_analysis_views.sql` — Gold views
-- `05_indexing_queries.sql` + `Indexing_Performance_Report.md` — join/index/partition evidence
-- `Delay_Factor_Insights.md` / `Passenger_Impact_Insights.md` — factor → passenger story
-- `Dashboard_Specification.md` / `Final_Presentation_Outline.md` — build specs
+- `05_indexing_queries.sql` + `Docs/Indexing_Performance_Report.md` — join/index/partition evidence
+- `Docs/Delay_Factor_Insights.md` / `Docs/Passenger_Impact_Insights.md` — factor → passenger story
+- `Docs/Dashboard_Specification.md` / `Docs/Final_Presentation_Outline.md` — build specs
+- `Docs/PHASE3_EVALUATION_PREP.md` — evaluation Q&A, marks map and numbers to know
 
 The flow from warehouse to decision:
 

@@ -167,7 +167,7 @@ The row exists in the dimension but appears in no Top-N result.
 ## G8. Medallion naming
 
 - [x] Added the mapping table to `README.md`.
-- [x] Copied the mapping table into `Phase3/Business_Insights_Report.md` (page 1).
+- [x] Copied the mapping table into `Phase3/Docs/Business_Insights_Report.md` (page 1).
 - [x] No physical tables were renamed.
 
 | Layer | Project object |
@@ -205,7 +205,7 @@ The row exists in the dimension but appears in no Top-N result.
 | Channel | Airline or Season |
 | Product → Category → Region | Route → Airport → State |
 
-- [x] Put the agreed table on page 1 of `Phase3/Business_Insights_Report.md`, with a `Power BI name` column fixing the field labels.
+- [x] Put the agreed table on page 1 of `Phase3/Docs/Business_Insights_Report.md`, with a `Power BI name` column fixing the field labels.
 - [x] Identical names are specified for the Power BI model (`Passengers`, `Seats`, `Flights`, `Routes Served`, `Airports Served`, `Airline`, `Season`, `Route`, `Airport`, `State`).
 
 **Acceptance:** written confirmation recorded in `PROJECT_CONTEXT.md` or the report.
@@ -278,7 +278,7 @@ Renaming only the DQ script leaves this numeric order: `00, 01, 02, 03, 04, 06, 
   - schema `dw` → `project_staging` / `project_dw` / `project_reporting`;
   - "no multi-year trends" → like-for-like YoY as a documented extension.
 - [x] Do **not** rewrite the submitted Phase 1 PDFs.
-- [x] Restated the thesis as **factors → delays → passenger impact** in `Phase3/Business_Insights_Report.md`; YoY is an explicitly supporting slice.
+- [x] Restated the thesis as **factors → delays → passenger impact** in `Phase3/Docs/Business_Insights_Report.md`; YoY is an explicitly supporting slice.
 - [x] Added the Phase 1 → Phase 2 scope reconciliation and the no-fare / no-2026-weather facts to the same report.
 
 **Acceptance:** an evaluator can reconcile Phase 1 intent with Phase 2 delivery in one place.

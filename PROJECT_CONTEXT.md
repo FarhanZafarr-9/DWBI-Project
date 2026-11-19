@@ -69,8 +69,8 @@ DWBI-Project/
 │   ├── 02_olap_queries.sql             # labelled ROLLUP / CUBE
 │   ├── 03_reporting_views.sql / 04_factor_analysis_views.sql
 │   ├── 05_indexing_queries.sql         # join, index and partition experiments
-│   ├── *.md                            # insights, indexing report, dashboard, outline
-│   ├── Reports/                        # generated PDFs (Business Insights, Delay Factors, Indexing, Passenger Impact)
+│   ├── Docs/                           # Markdown sources: insights, indexing report, dashboard, outline, evaluation prep
+│   ├── Reports/                        # generated PDFs (Business Insights, Delay Factors, Indexing, Passenger Impact, Evaluation Prep)
 │   └── Presentation/                   # final PPTX + presentation prep PDF
 └── Planning/                           # gap checklists, plans, lab outlines
 ```

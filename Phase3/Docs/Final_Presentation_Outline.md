@@ -166,5 +166,5 @@ or like-for-like Jan–Aug.
 
 - Use screenshots from `Dashboard_Specification.md` for slides 4, 6, 8 and 9.
 - Keep the 25% sample label on every flight-based slide; keep “2025 only” on every weather slide.
-- Source numbers: `Phase3/Delay_Factor_Insights.md`, `Passenger_Impact_Insights.md`,
+- Source numbers: `Phase3/Docs/Delay_Factor_Insights.md`, `Passenger_Impact_Insights.md`,
   `Indexing_Performance_Report.md`, `reference.md`.
