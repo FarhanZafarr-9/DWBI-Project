@@ -195,6 +195,75 @@ Filename order now matches run order: `05` loads staging, `06`/`07` load the DW,
 teardown script. See `Phase2/README.md` for details. Run `05_staging_loads.sql`
 from the repo root; its `\copy` paths are relative.
 
+### Restore the prebuilt dump (fast path)
+
+If you only need the populated warehouse — for querying, demos or inspection — skip the
+Python/ETL steps above and restore the prebuilt dump instead:
+
+- Release: <https://github.com/FarhanZafarr-9/DWBI-Project/releases/tag/data-2026-12-03>
+- Asset: `aviation_dw_2026-12-03.dump` — 688,864,945 bytes, `pg_dump -Fc -Z 6`, PostgreSQL 18.6
+- SHA256: `8D43FEE3F43D9B80EA05FF6ABEFC317BF0074B70A89B702A3B4E435F2351B67E`
+
+The archive already contains every schema (`project_staging`, `project_dw`,
+`project_reporting`, `project_perf`), all raw and clean staging tables, all dimensions
+and facts, every index and constraint, and the nine Phase 3 reporting views. No source
+CSVs and no database credentials are required.
+
+Download it with the browser or the GitHub CLI:
+
+```bash
+gh release download data-2026-12-03 --pattern "aviation_dw_2026-12-03.dump"
+```
+
+Restore into a **fresh, empty** database (the dump does not include `CREATE DATABASE`):
+
+```bash
+createdb -U postgres aviation_dw
+pg_restore -U postgres -d aviation_dw --no-owner --no-privileges -j 4 aviation_dw_2026-12-03.dump
+```
+
+Notes:
+
+- Use the **PostgreSQL 18** `pg_restore` (or newer). A custom-format archive cannot be
+  read by an older `pg_restore`; the server itself may still be an older version.
+- On Windows, call the binary by full path, e.g.
+  `"C:\Program Files\PostgreSQL\18\bin\pg_restore.exe"`.
+- `--no-owner --no-privileges` avoids role errors when your local superuser is not `postgres`.
+- `-j 4` restores in parallel; lower it on a small machine.
+- To list the archive contents without restoring:
+  `pg_restore -l aviation_dw_2026-12-03.dump`.
+
+Verify the restore:
+
+```sql
+-- 1. All four project schemas exist
+SELECT schema_name
+FROM information_schema.schemata
+WHERE schema_name LIKE 'project\_%'
+ORDER BY 1;
+-- expect: project_dw, project_perf, project_reporting, project_staging
+
+-- 2. Row counts must match the table in section 6
+SELECT 'dim_airport' AS object, count(*) FROM project_dw.dim_airport
+UNION ALL SELECT 'dim_route',         count(*) FROM project_dw.dim_route
+UNION ALL SELECT 'fact_flight',       count(*) FROM project_dw.fact_flight
+UNION ALL SELECT 'fact_route_demand', count(*) FROM project_dw.fact_route_demand
+UNION ALL SELECT 'stg_flight_clean',  count(*) FROM project_staging.stg_flight_clean
+ORDER BY object;
+
+-- 3. Indexes, views and data-quality results were restored too
+SELECT count(*) AS indexes FROM pg_indexes WHERE schemaname LIKE 'project\_%';
+SELECT count(*) AS reporting_views
+FROM information_schema.views
+WHERE table_schema = 'project_reporting';
+SELECT count(*) FILTER (WHERE passed) AS passed, count(*) AS total
+FROM project_staging.dq_check_result;
+```
+
+A healthy restore returns the same counts as section 6 (`fact_flight` = **2,932,587**,
+`stg_flight_clean` = **11,730,351**), 9 reporting views, all four schemas, and
+**30 / 30** passing DQ checks, with no errors from `pg_restore`.
+
 ---
 
 ## 6. What is loaded
