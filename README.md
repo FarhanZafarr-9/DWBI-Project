@@ -157,7 +157,9 @@ DWBI-Project/
 │   ├── 03_reporting_views.sql
 │   ├── 04_factor_analysis_views.sql
 │   ├── 05_indexing_queries.sql
-│   └── *.md                        # insights, indexing report, dashboard spec, outline
+│   ├── *.md                        # insights, indexing report, dashboard spec, outline
+│   ├── Reports/                    # generated PDFs (Business Insights, Delay Factors, Indexing, Passenger Impact)
+│   └── Presentation/               # final PPTX + presentation prep PDF
 └── Planning/                      # gap checklists, plans, lab outlines
 ```
 
@@ -356,7 +358,8 @@ flowchart LR
     B --> P3
 ```
 
-Still produced outside the repo: the `.pbix`, screenshots, Phase 3 PDFs and PPT.
+Still produced outside the repo: the `.pbix` and the three dashboard screenshots.
+Generated PDFs live in `Phase3/Reports/`; the final deck and prep guide live in `Phase3/Presentation/`.
 See `reference.md` for the full Phase 1 intent → Phase 2 delivery → Phase 3 handover mapping.
 
 ---
