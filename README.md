@@ -159,6 +159,7 @@ DWBI-Project/
 │   ├── 05_indexing_queries.sql
 │   ├── Docs/                       # Markdown sources: insights, indexing report, dashboard spec, outline, evaluation prep
 │   ├── Reports/                    # generated PDFs (Business Insights, Delay Factors, Indexing, Passenger Impact, Evaluation Prep)
+│   ├── PowerBI_Dashboard/          # .pbip project, TMDL model, three report pages, screenshots
 │   └── Presentation/               # final PPTX + presentation prep PDF
 └── Planning/                      # gap checklists, plans, lab outlines
 ```
@@ -319,13 +320,13 @@ ORDER BY passed, check_name;
 - 102,821 facts use the `-1` Unknown member; `UNK-UNK` (261 T-100 rows, 14.8 M passengers)
   is the Unknown route, not a real route — it is filtered inside every Gold view.
 - FAA is a single current registry snapshot; historical aircraft attributes are approximate.
-- `project_reporting` holds the Phase 3 views; the dashboard build spec exists, but the `.pbix` and screenshots are not in the repo.
+- `project_reporting` holds the Phase 3 views; the built dashboard is a Power BI Project (`.pbip`) under `Phase3/PowerBI_Dashboard/`, with all three pages screenshotted.
 
 ---
 
 ## 8. Phase 3 status
 
-The Phase 2 gaps above were inputs to Phase 3, not failures. Delivered in SQL + Markdown:
+The Phase 2 gaps above were inputs to Phase 3, not failures. Delivered as SQL, Markdown, generated PDFs, a deck and a Power BI Project:
 
 - `01_analytical_queries.sql` — 12 queries answering the 10 business questions
 - `02_olap_queries.sql` — labelled ROLLUP and CUBE
@@ -334,6 +335,9 @@ The Phase 2 gaps above were inputs to Phase 3, not failures. Delivered in SQL + 
 - `Docs/Delay_Factor_Insights.md` / `Docs/Passenger_Impact_Insights.md` — factor → passenger story
 - `Docs/Dashboard_Specification.md` / `Docs/Final_Presentation_Outline.md` — build specs
 - `Docs/PHASE3_EVALUATION_PREP.md` — evaluation Q&A, marks map and numbers to know
+- `PowerBI_Dashboard/` — Power BI Project (`.pbip`), TMDL semantic model, three PBIR pages, screenshots and generator script
+
+All three dashboard pages have been built and screenshotted; the repo now holds the SQL, Markdown, PDFs, PPTX and Power BI Project.
 
 The flow from warehouse to decision:
 
@@ -359,8 +363,7 @@ flowchart LR
     B --> P3
 ```
 
-Still produced outside the repo: the `.pbix` and the three dashboard screenshots.
-Generated PDFs live in `Phase3/Reports/`; the final deck and prep guide live in `Phase3/Presentation/`.
+All Phase 3 artefacts are in the repo: generated PDFs in `Phase3/Reports/`, the Power BI Project and dashboard screenshots in `Phase3/PowerBI_Dashboard/`, and the deck in `Phase3/Presentation/`.
 See `reference.md` for the full Phase 1 intent → Phase 2 delivery → Phase 3 handover mapping.
 
 ---

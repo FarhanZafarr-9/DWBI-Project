@@ -71,6 +71,7 @@ DWBI-Project/
 │   ├── 05_indexing_queries.sql         # join, index and partition experiments
 │   ├── Docs/                           # Markdown sources: insights, indexing report, dashboard, outline, evaluation prep
 │   ├── Reports/                        # generated PDFs (Business Insights, Delay Factors, Indexing, Passenger Impact, Evaluation Prep)
+│   ├── PowerBI_Dashboard/              # .pbip project, TMDL model, three report pages, screenshots
 │   └── Presentation/                   # final PPTX + presentation prep PDF
 └── Planning/                           # gap checklists, plans, lab outlines
 ```
@@ -172,6 +173,6 @@ The Phase 1 physical model (`schema.dbml`, `Schema.pdf`) uses schema **`dw`**, w
 
 - Phase 1 (design, 30%): **complete** — documents and data pack present.
 - Phase 2 (implementation, 40%): **complete and validated** — all schemas, staging, dimensions, facts, ETL, DQ checks and reports are in the repo. Decisions D1–D4 are settled: the two flight-based facts now use a deterministic **25% sample** (`raw_id % 4 = 0` → 2,932,587 flight and 2,912,318 aircraft-route rows, live verified), weather is converted to local time in ETL with the `dim_date` boundary enforced, scripts are renumbered for a clean run order, and the KPI mapping is team-defined. Final DQ result: 30/30 pass, 0 warnings, 0 failures; 2,880,977 sampled flights carry a departure delay. See `Planning/Phase2_Gaps_Checklist.md` and `SUBMISSION_REPORT.md`.
-- Phase 3 (analytics & BI, 30%): **SQL, Markdown and generated artefacts delivered** — analytical/OLAP SQL, Gold views, indexing evidence, factor and passenger insights, dashboard spec, presentation outline, generated PDFs under `Phase3/Reports/`, and the final deck under `Phase3/Presentation/`. Only the `.pbix` and dashboard screenshots remain outside the repo.
+- Phase 3 (analytics & BI, 30%): **all deliverables in the repo** — analytical/OLAP SQL, Gold views, indexing evidence, factor and passenger insights, dashboard spec, presentation outline, generated PDFs under `Phase3/Reports/`, the final deck under `Phase3/Presentation/`, and the built Power BI Project with screenshots under `Phase3/PowerBI_Dashboard/`.
 
 Remaining: the user-owned final artefacts and, only on explicit approval, one data-affecting `05`→`09` reload to confirm the syntax refactors reproduce the same counts. `reference.md` maps each Phase 3 deliverable to the Phase 2 input it builds on.

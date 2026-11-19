@@ -164,7 +164,7 @@ or like-for-like Jan–Aug.
 
 ## Build notes
 
-- Use screenshots from `Dashboard_Specification.md` for slides 4, 6, 8 and 9.
+- Use the built dashboard screenshots in `Phase3/PowerBI_Dashboard/Screenshots/` for slides 4, 6, 8 and 9; the build spec is `Dashboard_Specification.md`.
 - Keep the 25% sample label on every flight-based slide; keep “2025 only” on every weather slide.
 - Source numbers: `Phase3/Docs/Delay_Factor_Insights.md`, `Passenger_Impact_Insights.md`,
   `Indexing_Performance_Report.md`, `reference.md`.

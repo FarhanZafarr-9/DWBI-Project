@@ -28,10 +28,10 @@ Phase 2 built the warehouse; Phase 3 makes it a decision-support system. We answ
 | 2 | OLAP queries | SQL | Ready: `02_olap_queries.sql` |
 | 3 | Reporting views | SQL | Ready: `03` and `04` (names differ from the handout, see section 8) |
 | 4 | Indexing report | PDF | Ready: Indexing Performance Report |
-| 5 | Power BI dashboard | PBIX | **Not built**: specification only |
-| 6 | Dashboard screenshots | PDF | **Not made**: needs the PBIX |
-| 7 | Business insights report | PDF | Ready |
-| 8 | Final presentation | PPT | Ready as a 12-slide deck; export to .pptx |
+| 5 | Power BI dashboard | PBIX | **Built**: Power BI Project at `Phase3/PowerBI_Dashboard/PowerBI/Aviation.pbip` |
+| 6 | Dashboard screenshots | PDF | **PNGs ready**: `Phase3/PowerBI_Dashboard/Screenshots/`; combine into one PDF |
+| 7 | Business insights report | PDF | Ready: `Phase3/Reports/Business_Insights_Report.pdf` |
+| 8 | Final presentation | PPT | Ready: `Phase3/Presentation/Aviation_Reliability_and_Performance_Final_Presentation.pptx` |
 
 ---
 
@@ -162,11 +162,10 @@ Do **not** run `Phase2/99_reset_database.sql` during the demo; it drops all sche
 
 Ranked by marks at risk.
 
-1. **Build the Power BI dashboard and export the screenshots (10 marks).** The specification is complete, but deliverables 5 and 6 do not exist yet. This is the largest risk.
+1. **Assemble the dashboard screenshots PDF (10 marks).** The dashboard is built and the three page PNGs are committed, but they are not yet combined into the single screenshots PDF the handout asks for. This is the largest remaining risk.
 2. **Add the three handout view names as thin aliases.** The handout lists `vw_monthly_sales`, `vw_customer_analysis` and `vw_product_performance`; the project maps them only inside Power BI. A grader searching the SQL will not find them. Aliases such as `vw_monthly_sales AS SELECT * FROM vw_flight_monthly` are a few lines.
 3. **Add a three-level ROLLUP and the other OLAP operations.** The handout example is Region > Category > Product; ours is two levels. A Year > Quarter > Month rollup on `dim_date`, plus one slice and one dice query, would cover the roll-up, drill-down, slice and dice the README promises.
 4. **Add one timed materialized view.** The indexing report records the trade-off only qualitatively. One `REFRESH MATERIALIZED VIEW` timing would close it.
 5. **Re-run `05_indexing_queries.sql` once** for a second warm-cache pass before quoting timings.
 6. **Update the README.** It still reports 28 checks with one warning and 469,214 sampled flights; the current state is 30 of 30 checks and 2,932,587 flights.
 7. **Confirm the D2 KPI mapping with the instructor.** The report says no sign-off is needed; a one-line confirmation protects the Dashboard marks.
-8. **Export the deck to .pptx**, since the handout asks for PPT.

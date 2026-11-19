@@ -119,6 +119,7 @@ DWBI-Project/
 │   ├── 05_indexing_queries.sql
 │   ├── Docs/                      # Markdown sources: insights, indexing report, dashboard spec, outline, evaluation prep
 │   ├── Reports/                   # generated PDFs (Business Insights, Delay Factors, Indexing, Passenger Impact, Evaluation Prep)
+│   ├── PowerBI_Dashboard/         # .pbip project, TMDL model, three report pages, screenshots
 │   └── Presentation/              # final PPTX + presentation prep PDF
 ├── Planning/                      # gap checklists, plans, lab handouts
 └── Sample SQLS/                   # teammate-owned lab reference; untracked, do not edit
@@ -480,7 +481,7 @@ Handover bundle checklist:
 - [ ] Git repository at the agreed commit (`39f9969` or later).
 - [ ] `aviation_dw_*.dump` custom-format backup.
 - [ ] `PROJECT_RUNBOOK.md` (this file).
-- [ ] Power BI `.pbix` and the three dashboard screenshots.
+- [ ] Power BI Project (`Phase3/PowerBI_Dashboard/PowerBI/Aviation.pbip`) and the three dashboard screenshots.
 - [ ] Phase 2 PDFs (already in repo) and Phase 3 PDF/PPT artefacts.
 - [ ] Database credentials communicated separately, never committed.
 - [ ] A note of the exact dump date and any data caveats.
@@ -885,13 +886,13 @@ For this course, a local VM is simpler and cheaper than a managed service.
 
 ### 11.5 Power BI refresh
 
-The `.pbix` is a separate artefact, not part of the cron job. If you publish to Power BI Service:
+The `.pbip` project is a separate artefact, not part of the cron job. If you publish to Power BI Service:
 
 - Use **Import** mode with the Gold views.
 - Install a gateway only if the database is on-premises.
 - Schedule refresh **after** the warehouse job finishes, not at the same time.
 - Keep the `Jan–Aug` YoY guard; a refresh must not make full-year 2026 look comparable to full-year 2025.
-- If you cannot use a gateway, refresh manually before the presentation and keep the `.pbix` local.
+- If you cannot use a gateway, refresh manually before the presentation and keep the `.pbip` local.
 
 ### 11.6 Option comparison
 
@@ -959,7 +960,7 @@ Do not put secrets in the alert URL.
 
 ## 13. Security and secrets
 
-- Never commit `PGPASSWORD`, `.pgpass`, dumps, `.pbix` credentials, or raw data.
+- Never commit `PGPASSWORD`, `.pgpass`, dumps, Power BI credentials, or raw data.
 - `.gitignore` already excludes `raw_data/*`, `cleaned_data/*`, venvs and Python caches.
 - On Linux, `chmod 600 ~/.pgpass`; format is `host:port:database:user:password`.
 - On Windows, scope the scheduled task to a dedicated user; avoid putting the password in the task action if possible.
@@ -981,7 +982,7 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA project_reporting
 
 ## 14. Deliverables: in the repo vs still to generate
 
-The Phase 3 handout lists 8 deliverables. The SQL and Markdown sources, the generated PDFs and the final PPTX are in the repo; only the `.pbix` and dashboard screenshots remain outside it.
+The Phase 3 handout lists 8 deliverables. The SQL, Markdown sources, generated PDFs, final PPTX and the Power BI Project are all in the repo. The only artefact still to assemble is a single dashboard-screenshots PDF from the three committed PNGs.
 
 | # | Deliverable | Format | Status | Source / how to produce |
 |---:|---|---|---|---|
@@ -989,8 +990,8 @@ The Phase 3 handout lists 8 deliverables. The SQL and Markdown sources, the gene
 | 2 | OLAP Queries | SQL | **In repo** | `Phase3/02_olap_queries.sql` |
 | 3 | Reporting Views | SQL | **In repo** | `Phase3/03_reporting_views.sql`, `04_factor_analysis_views.sql` |
 | 4 | Indexing Report | PDF | **PDF in repo** | `Phase3/Reports/Indexing_Performance_Report.pdf`; source `Phase3/Docs/Indexing_Performance_Report.md` |
-| 5 | Power BI Dashboard | PBIX | **Not in repo** | Build from `Phase3/Docs/Dashboard_Specification.md` (3 pages, DAX, views) |
-| 6 | Dashboard Screenshots | PDF | **Not in repo** | Export `page1_executive.png`, `page2_detailed.png`, `page3_decision.png`; combine into one PDF |
+| 5 | Power BI Dashboard | PBIX | **Project in repo** | Open `Phase3/PowerBI_Dashboard/PowerBI/Aviation.pbip`; spec `Phase3/Docs/Dashboard_Specification.md` |
+| 6 | Dashboard Screenshots | PDF | **PNGs in repo; PDF pending** | `Phase3/PowerBI_Dashboard/Screenshots/page{1,2,3}_*.png`; combine into one PDF |
 | 7 | Business Insights Report | PDF | **PDF in repo** | `Phase3/Reports/Business_Insights_Report.pdf`; source `Phase3/Docs/Business_Insights_Report.md` |
 | 8 | Final Presentation | PPT | **In repo** | `Phase3/Presentation/Aviation_Reliability_and_Performance_Final_Presentation.pptx`; outline `Phase3/Docs/Final_Presentation_Outline.md` |
 
@@ -1000,6 +1001,7 @@ Additional artefacts already in the repo:
 - `Phase3/Reports/Delay_Factor_Insights.pdf` and `Phase3/Reports/Passenger_Impact_Insights.pdf` — evidence PDFs for the insight reports.
 - `Phase3/Presentation/Presentation_Prep_Guide.pdf` — speaker-prep companion to the deck.
 - `Phase3/Reports/Phase3_Evaluation_Prep.pdf` and `Phase3/Docs/PHASE3_EVALUATION_PREP.md` — Phase 3 evaluation Q&A, marks map and numbers to know.
+- `Phase3/PowerBI_Dashboard/` — `.pbip` project, TMDL semantic model, PBIR report pages, three screenshots and the `gen_pbip.py` generator.
 - `Phase3/Docs/Delay_Factor_Insights.md` — factor analysis evidence.
 - `Phase3/Docs/Passenger_Impact_Insights.md` — passenger/consequence evidence.
 - `Phase3/Docs/Dashboard_Specification.md` — dashboard build spec.
@@ -1016,6 +1018,7 @@ If you rebuild with a different sample or a newer BTS/FAA snapshot, these docume
 - `Phase3/Docs/Business_Insights_Report.md`
 - `Phase3/Docs/Final_Presentation_Outline.md`
 - `Phase3/Docs/PHASE3_EVALUATION_PREP.md`
+- `Phase3/PowerBI_Dashboard/README.md` and the `.pbip` measures (headline numbers)
 - `Phase2/DATA_QUALITY_REPORT.md` and `SUBMISSION_REPORT.md`
 - The dashboard captions and the PPT
 
@@ -1097,7 +1100,7 @@ Before saying “I have it running”:
 - [ ] `Phase3/03` and `04` created the 9 views.
 - [ ] `Phase3/01` and `02` run without error.
 - [ ] `Phase3/05` either runs successfully or is deliberately skipped (no `08`).
-- [ ] Dashboard `.pbix` opens and the three pages render.
+- [ ] Dashboard `.pbip` opens and the three pages render (screenshots in `Phase3/PowerBI_Dashboard/Screenshots/`).
 - [ ] Indexing PDF, Business Insights PDF, screenshots PDF and PPT exist.
 - [ ] You can explain the 25% sample, the 2025-only weather and the Jan–Aug YoY rule without reading notes.
 
