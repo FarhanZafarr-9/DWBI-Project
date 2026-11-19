@@ -1,0 +1,55 @@
+table vw_hourly_congestion_scaled
+	lineageTag: bb47973f-a512-4705-8d66-f95e67759b02
+
+	column hour_of_day
+		dataType: int64
+		lineageTag: 6207d289-fedc-4f6a-987f-374261a22a12
+		summarizeBy: none
+		sourceColumn: hour_of_day
+
+	column year
+		dataType: int64
+		lineageTag: 063a721f-1a50-47c6-bb72-d34d68aef833
+		summarizeBy: none
+		sourceColumn: year
+
+	column month
+		dataType: int64
+		lineageTag: eda459c1-ec6a-4d72-bb8a-1aee2517be67
+		summarizeBy: none
+		sourceColumn: month
+
+	column sampled_flights
+		dataType: int64
+		formatString: #,0
+		lineageTag: d21ac7af-7374-48df-9a42-bfcaa19e22c0
+		summarizeBy: sum
+		sourceColumn: sampled_flights
+
+	column scale_factor
+		dataType: int64
+		formatString: #,0
+		lineageTag: 5a500ce1-6e40-4a30-aecb-471be750cf6a
+		summarizeBy: none
+		sourceColumn: scale_factor
+
+	column estimated_flights
+		dataType: int64
+		formatString: #,0
+		lineageTag: b62186f8-1b56-491e-8f4f-2a4bce80d1d1
+		summarizeBy: sum
+		sourceColumn: estimated_flights
+
+	partition vw_hourly_congestion_scaled = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost", "aviation_dw"),
+				    Data = Source{[Schema="project_reporting",Item="vw_hourly_congestion_scaled"]}[Data],
+				    Kept = Table.SelectColumns(Data, {"hour_of_day", "year", "month", "sampled_flights", "scale_factor", "estimated_flights"}),
+				    Typed = Table.TransformColumnTypes(Kept, {{"hour_of_day", Int64.Type}, {"year", Int64.Type}, {"month", Int64.Type}, {"sampled_flights", Int64.Type}, {"scale_factor", Int64.Type}, {"estimated_flights", Int64.Type}})
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

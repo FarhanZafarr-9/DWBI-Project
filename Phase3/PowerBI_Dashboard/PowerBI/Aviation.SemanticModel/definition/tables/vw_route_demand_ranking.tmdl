@@ -1,0 +1,60 @@
+table vw_route_demand_ranking
+	lineageTag: 759b6a25-dcbd-4e09-82ce-5ac88e599e33
+
+	column route_name
+		dataType: string
+		lineageTag: c4f68526-8b1c-4d63-a92f-ea48d8c47da4
+		summarizeBy: none
+		sourceColumn: route_name
+
+	column origin_code
+		dataType: string
+		lineageTag: 5789a6af-604c-4d68-b16a-852c5bafd1bf
+		summarizeBy: none
+		sourceColumn: origin_code
+
+	column dest_code
+		dataType: string
+		lineageTag: 6cef63a9-776a-4f72-b3cd-40b0efd59eac
+		summarizeBy: none
+		sourceColumn: dest_code
+
+	column year
+		dataType: int64
+		lineageTag: 0dcb5dc7-27ed-49f6-a2b4-c0e1db60fe2f
+		summarizeBy: none
+		sourceColumn: year
+
+	column passengers
+		dataType: int64
+		formatString: #,0
+		lineageTag: b6d4bdeb-348b-4b9d-ad14-c217496c9df1
+		summarizeBy: sum
+		sourceColumn: passengers
+
+	column seats
+		dataType: int64
+		formatString: #,0
+		lineageTag: 1321338f-da41-4dae-a396-05fdcc80e75a
+		summarizeBy: sum
+		sourceColumn: seats
+
+	column load_factor_pct
+		dataType: double
+		lineageTag: 3910041d-40f5-42fe-91f4-04186ef54526
+		summarizeBy: sum
+		sourceColumn: load_factor_pct
+
+	partition vw_route_demand_ranking = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost", "aviation_dw"),
+				    Data = Source{[Schema="project_reporting",Item="vw_route_demand_ranking"]}[Data],
+				    Kept = Table.SelectColumns(Data, {"route_name", "origin_code", "dest_code", "year", "passengers", "seats", "load_factor_pct"}),
+				    Typed = Table.TransformColumnTypes(Kept, {{"route_name", type text}, {"origin_code", type text}, {"dest_code", type text}, {"year", Int64.Type}, {"passengers", Int64.Type}, {"seats", Int64.Type}, {"load_factor_pct", type number}})
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

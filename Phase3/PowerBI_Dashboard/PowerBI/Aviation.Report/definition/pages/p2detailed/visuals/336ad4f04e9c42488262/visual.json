@@ -1,0 +1,129 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
+  "name": "336ad4f04e9c42488262",
+  "position": {
+    "x": 437,
+    "y": 52,
+    "z": 2000,
+    "width": 406,
+    "height": 300,
+    "tabOrder": 2000
+  },
+  "visual": {
+    "visualType": "scatterChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "vw_weather_delay"
+                    }
+                  },
+                  "Property": "iata_code"
+                }
+              },
+              "queryRef": "vw_weather_delay.iata_code",
+              "nativeQueryRef": "iata_code"
+            }
+          ]
+        },
+        "Series": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "vw_weather_delay"
+                    }
+                  },
+                  "Property": "condition"
+                }
+              },
+              "queryRef": "vw_weather_delay.condition",
+              "nativeQueryRef": "condition"
+            }
+          ]
+        },
+        "X": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "vw_weather_delay"
+                    }
+                  },
+                  "Property": "Avg Visibility (m)"
+                }
+              },
+              "queryRef": "vw_weather_delay.Avg Visibility (m)",
+              "nativeQueryRef": "Avg Visibility (m)"
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "vw_weather_delay"
+                    }
+                  },
+                  "Property": "Weather Avg Dep Delay"
+                }
+              },
+              "queryRef": "vw_weather_delay.Weather Avg Dep Delay",
+              "nativeQueryRef": "Weather Avg Dep Delay"
+            }
+          ]
+        }
+      }
+    },
+    "objects": {
+      "bubbles": [
+        {
+          "properties": {
+            "bubbleSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "-15L"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Weather: Visibility vs Departure Delay (2025)'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

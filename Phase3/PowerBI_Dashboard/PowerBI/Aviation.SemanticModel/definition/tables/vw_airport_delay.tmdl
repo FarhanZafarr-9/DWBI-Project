@@ -1,0 +1,47 @@
+table vw_airport_delay
+	lineageTag: 1b3173f7-2c8c-4972-a71c-27e4cc9c9610
+
+	column iata_code
+		dataType: string
+		lineageTag: 0ee493bc-fc39-4e38-a728-77143ff553e4
+		summarizeBy: none
+		sourceColumn: iata_code
+
+	column airport_name
+		dataType: string
+		lineageTag: f87fe6b9-13d5-4a70-9116-cc132b272c43
+		summarizeBy: none
+		sourceColumn: airport_name
+
+	column state
+		dataType: string
+		lineageTag: 72b16e67-14ce-4783-bf10-c4168a40e891
+		summarizeBy: none
+		sourceColumn: state
+
+	column flights
+		dataType: int64
+		formatString: #,0
+		lineageTag: 6eb2212d-15be-4e83-8a76-92c8dccfabe1
+		summarizeBy: sum
+		sourceColumn: flights
+
+	column avg_dep_delay_min
+		dataType: double
+		lineageTag: 670be0cf-3b90-4d76-b409-12175b2daddc
+		summarizeBy: sum
+		sourceColumn: avg_dep_delay_min
+
+	partition vw_airport_delay = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost", "aviation_dw"),
+				    Data = Source{[Schema="project_reporting",Item="vw_airport_delay"]}[Data],
+				    Kept = Table.SelectColumns(Data, {"iata_code", "airport_name", "state", "flights", "avg_dep_delay_min"}),
+				    Typed = Table.TransformColumnTypes(Kept, {{"iata_code", type text}, {"airport_name", type text}, {"state", type text}, {"flights", Int64.Type}, {"avg_dep_delay_min", type number}})
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

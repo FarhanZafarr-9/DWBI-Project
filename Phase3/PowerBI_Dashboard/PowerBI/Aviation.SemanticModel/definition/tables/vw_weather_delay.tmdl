@@ -1,0 +1,105 @@
+table vw_weather_delay
+	lineageTag: 7de221fd-d0d2-4863-8fcd-2e7f0f08a8cf
+
+	measure 'Weather Hours' = COUNTROWS ( vw_weather_delay )
+		formatString: #,0
+		lineageTag: 28b8d4fe-ece2-46c8-9a08-5c19b7faed7d
+
+	measure 'Weather Avg Dep Delay' = DIVIDE ( SUMX ( vw_weather_delay, vw_weather_delay[avg_dep_delay_min] * vw_weather_delay[flights] ), SUM ( vw_weather_delay[flights] ) )
+		formatString: 0.0
+		lineageTag: 6a74ba0a-e4e2-452d-8be9-c130c18a9d9d
+
+	measure 'Avg Visibility (m)' = AVERAGE ( vw_weather_delay[visibility_m] )
+		formatString: #,0
+		lineageTag: 57ece845-ab1c-45af-88eb-ce9985d9b891
+
+	column full_date
+		dataType: dateTime
+		formatString: Short Date
+		lineageTag: 7684b7ef-c1be-4359-9391-fc61a9c0b50f
+		summarizeBy: none
+		sourceColumn: full_date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column hour_of_day
+		dataType: int64
+		lineageTag: 4c192f6f-06c7-4c15-b705-481c8aa273af
+		summarizeBy: none
+		sourceColumn: hour_of_day
+
+	column iata_code
+		dataType: string
+		lineageTag: 4c654c54-31df-4bd4-9f44-3ed41c4f9f9f
+		summarizeBy: none
+		sourceColumn: iata_code
+
+	column airport_name
+		dataType: string
+		lineageTag: c03340eb-6048-42f1-b7cc-165c2e509d26
+		summarizeBy: none
+		sourceColumn: airport_name
+
+	column condition
+		dataType: string
+		lineageTag: 27499e98-02e5-48df-84a7-2a204a274757
+		summarizeBy: none
+		sourceColumn: condition
+
+	column temperature_c
+		dataType: double
+		lineageTag: 0fbe2598-4707-4834-8ade-902051fa31c3
+		summarizeBy: sum
+		sourceColumn: temperature_c
+
+	column visibility_m
+		dataType: int64
+		formatString: #,0
+		lineageTag: baac249a-cfca-4b60-9c25-a2ca7ef7d1eb
+		summarizeBy: sum
+		sourceColumn: visibility_m
+
+	column wind_speed_ms
+		dataType: double
+		lineageTag: 92c7e970-2fb6-4d90-9a28-099b81955f90
+		summarizeBy: sum
+		sourceColumn: wind_speed_ms
+
+	column precipitation_mm
+		dataType: double
+		lineageTag: dea65957-2b82-4058-a070-2bd41fdd543c
+		summarizeBy: sum
+		sourceColumn: precipitation_mm
+
+	column flights
+		dataType: int64
+		formatString: #,0
+		lineageTag: 0c6d4b58-5443-40a1-bd24-511b6b388b6b
+		summarizeBy: sum
+		sourceColumn: flights
+
+	column avg_dep_delay_min
+		dataType: double
+		lineageTag: 0fa320b1-dc5c-4201-b37e-efd8115a6c00
+		summarizeBy: sum
+		sourceColumn: avg_dep_delay_min
+
+	column avg_arr_delay_min
+		dataType: double
+		lineageTag: c0dd14ce-ca8e-460e-8006-7e3aee61733a
+		summarizeBy: sum
+		sourceColumn: avg_arr_delay_min
+
+	partition vw_weather_delay = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost", "aviation_dw"),
+				    Data = Source{[Schema="project_reporting",Item="vw_weather_delay"]}[Data],
+				    Kept = Table.SelectColumns(Data, {"full_date", "hour_of_day", "iata_code", "airport_name", "condition", "temperature_c", "visibility_m", "wind_speed_ms", "precipitation_mm", "flights", "avg_dep_delay_min", "avg_arr_delay_min"}),
+				    Typed = Table.TransformColumnTypes(Kept, {{"full_date", type date}, {"hour_of_day", Int64.Type}, {"iata_code", type text}, {"airport_name", type text}, {"condition", type text}, {"temperature_c", type number}, {"visibility_m", Int64.Type}, {"wind_speed_ms", type number}, {"precipitation_mm", type number}, {"flights", Int64.Type}, {"avg_dep_delay_min", type number}, {"avg_arr_delay_min", type number}})
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

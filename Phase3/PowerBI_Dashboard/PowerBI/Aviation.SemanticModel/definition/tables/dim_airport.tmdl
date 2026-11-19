@@ -1,0 +1,53 @@
+table dim_airport
+	lineageTag: 795760b9-e530-4709-b4b5-9c00372d23b7
+
+	column airport_key
+		dataType: int64
+		isHidden
+		lineageTag: 13339d30-e5cd-4884-a95a-e60849962b18
+		summarizeBy: none
+		sourceColumn: airport_key
+
+	column iata_code
+		dataType: string
+		lineageTag: 646d3975-34f3-424e-890e-47bad1824648
+		summarizeBy: none
+		sourceColumn: iata_code
+
+	column airport_name
+		dataType: string
+		lineageTag: 146e8e88-8567-4110-9853-cfbcc3946439
+		summarizeBy: none
+		sourceColumn: airport_name
+
+	column city
+		dataType: string
+		lineageTag: 0099c562-a561-4269-b48a-4b75ce2d17b1
+		summarizeBy: none
+		sourceColumn: city
+
+	column state
+		dataType: string
+		lineageTag: 16f4d34e-8f4a-4756-b787-bac374756827
+		summarizeBy: none
+		sourceColumn: state
+
+	column region
+		dataType: string
+		lineageTag: 9aa5a500-9b24-42fc-a963-519e7bbda0c9
+		summarizeBy: none
+		sourceColumn: region
+
+	partition dim_airport = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost", "aviation_dw"),
+				    Data = Source{[Schema="project_dw",Item="dim_airport"]}[Data],
+				    Kept = Table.SelectColumns(Data, {"airport_key", "iata_code", "airport_name", "city", "state", "region"}),
+				    Typed = Table.TransformColumnTypes(Kept, {{"airport_key", Int64.Type}, {"iata_code", type text}, {"airport_name", type text}, {"city", type text}, {"state", type text}, {"region", type text}})
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

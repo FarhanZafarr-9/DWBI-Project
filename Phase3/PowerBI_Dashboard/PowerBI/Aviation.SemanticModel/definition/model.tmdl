@@ -1,0 +1,31 @@
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: en-US
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation PBI_QueryOrder = ["fact_flight", "fact_route_demand", "dim_date", "dim_time", "dim_airline", "dim_airport", "dim_route", "dim_flight_status", "dim_aircraft", "vw_flight_monthly", "vw_delay_cause_share", "vw_delay_cause_season", "vw_weather_delay", "vw_route_demand_ranking", "vw_route_reliability", "vw_airport_delay", "vw_airport_demand", "vw_hourly_congestion_scaled"]
+
+annotation PBI_ProTooling = ["DevMode"]
+
+ref table fact_flight
+ref table fact_route_demand
+ref table dim_date
+ref table dim_time
+ref table dim_airline
+ref table dim_airport
+ref table dim_route
+ref table dim_flight_status
+ref table dim_aircraft
+ref table vw_flight_monthly
+ref table vw_delay_cause_share
+ref table vw_delay_cause_season
+ref table vw_weather_delay
+ref table vw_route_demand_ranking
+ref table vw_route_reliability
+ref table vw_airport_delay
+ref table vw_airport_demand
+ref table vw_hourly_congestion_scaled
+

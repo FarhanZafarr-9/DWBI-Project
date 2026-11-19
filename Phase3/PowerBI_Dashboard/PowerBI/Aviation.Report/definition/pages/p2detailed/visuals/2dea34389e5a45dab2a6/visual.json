@@ -1,0 +1,37 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
+  "name": "2dea34389e5a45dab2a6",
+  "position": {
+    "x": 20,
+    "y": 676,
+    "z": 7000,
+    "width": 1240,
+    "height": 40,
+    "tabOrder": 7000
+  },
+  "visual": {
+    "visualType": "textbox",
+    "objects": {
+      "general": [
+        {
+          "properties": {
+            "paragraphs": [
+              {
+                "textRuns": [
+                  {
+                    "value": "Weather is 2025 only (Jan 1 - Aug 27), no YoY. Hourly flights are the 25% sample scaled x4. Route reliability ranks routes with at least 500 sampled flights.",
+                    "textStyle": {
+                      "fontSize": "9pt",
+                      "color": "#555555"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

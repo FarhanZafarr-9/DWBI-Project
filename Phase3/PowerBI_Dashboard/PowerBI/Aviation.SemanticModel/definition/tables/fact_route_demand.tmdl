@@ -1,0 +1,98 @@
+table fact_route_demand
+	lineageTag: ed7f0917-8431-49cd-a18e-d533126aac8b
+
+	measure 'Total Passengers' = SUM ( fact_route_demand[passengers] )
+		formatString: #,0
+		lineageTag: e719e193-0deb-433b-a354-04ab63570913
+
+	measure 'Total Seats' = SUM ( fact_route_demand[seats] )
+		formatString: #,0
+		lineageTag: eaa28900-f28c-4808-9fae-a95a6ac9bc68
+
+	measure 'Load Factor %' = DIVIDE ( [Total Passengers], [Total Seats] )
+		formatString: 0.0%
+		lineageTag: 508c368a-3f85-4893-9e49-9f199de4e33b
+
+	measure 'Top 10 Routes Passengers' =
+			VAR rk = MAX ( dim_route[Route Passenger Rank] )
+			RETURN
+			    IF ( NOT ISBLANK ( rk ) && rk <= 10, [Total Passengers] )
+		formatString: #,0
+		lineageTag: b2bffef3-f1d3-40ec-9999-6249b816a13b
+
+	measure 'Top 5 Routes Passengers' =
+			VAR rk = MAX ( dim_route[Route Passenger Rank] )
+			RETURN
+			    IF ( NOT ISBLANK ( rk ) && rk <= 5, [Total Passengers] )
+		formatString: #,0
+		lineageTag: c2dce545-fdd8-4ee7-85be-5a98b0017117
+
+	measure 'Top 50 Routes Passengers' =
+			VAR rk = MAX ( dim_route[Route Passenger Rank] )
+			RETURN
+			    IF ( NOT ISBLANK ( rk ) && rk <= 50, [Total Passengers] )
+		formatString: #,0
+		lineageTag: a1655bbe-c320-46c5-b28f-7a1a651960f3
+
+	measure 'Top 50 Routes Load Factor %' =
+			VAR rk = MAX ( dim_route[Route Passenger Rank] )
+			RETURN
+			    IF ( NOT ISBLANK ( rk ) && rk <= 50, [Load Factor %] )
+		formatString: 0.0%
+		lineageTag: 62fa31be-beb6-42ec-a0c6-a2a4493d56c1
+
+	column date_key
+		dataType: int64
+		isHidden
+		lineageTag: ed3766e5-042e-4af0-96d8-d9e19dde5c49
+		summarizeBy: none
+		sourceColumn: date_key
+
+	column airline_key
+		dataType: int64
+		isHidden
+		lineageTag: 4e6a9aba-b324-4207-8dbe-834e12921608
+		summarizeBy: none
+		sourceColumn: airline_key
+
+	column route_key
+		dataType: int64
+		isHidden
+		lineageTag: 7ef3e50b-3ba7-4b90-8764-947b0437c902
+		summarizeBy: none
+		sourceColumn: route_key
+
+	column passengers
+		dataType: int64
+		formatString: #,0
+		lineageTag: 8e3c46b9-6fbd-4578-8ab0-83a588c315f7
+		summarizeBy: sum
+		sourceColumn: passengers
+
+	column seats
+		dataType: int64
+		formatString: #,0
+		lineageTag: 75e741b9-6ee4-4831-bf07-d8402127c477
+		summarizeBy: sum
+		sourceColumn: seats
+
+	column departures_performed
+		dataType: int64
+		formatString: #,0
+		lineageTag: 588d3420-8bca-4b4c-af86-a09bf7ade243
+		summarizeBy: sum
+		sourceColumn: departures_performed
+
+	partition fact_route_demand = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost", "aviation_dw"),
+				    Data = Source{[Schema="project_dw",Item="fact_route_demand"]}[Data],
+				    Kept = Table.SelectColumns(Data, {"date_key", "airline_key", "route_key", "passengers", "seats", "departures_performed"}),
+				    Typed = Table.TransformColumnTypes(Kept, {{"date_key", Int64.Type}, {"airline_key", Int64.Type}, {"route_key", Int64.Type}, {"passengers", Int64.Type}, {"seats", Int64.Type}, {"departures_performed", Int64.Type}})
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

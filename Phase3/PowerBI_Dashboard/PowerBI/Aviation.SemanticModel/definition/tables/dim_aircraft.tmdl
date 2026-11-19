@@ -1,0 +1,47 @@
+table dim_aircraft
+	lineageTag: cace07be-5d55-4dee-af32-d6f31dfde81e
+
+	column aircraft_key
+		dataType: int64
+		isHidden
+		lineageTag: f9215b7b-8cce-47b8-b4de-f69f32a38786
+		summarizeBy: none
+		sourceColumn: aircraft_key
+
+	column tail_number
+		dataType: string
+		lineageTag: 0e67d328-b0ee-4c41-afa6-dacdcca4f21a
+		summarizeBy: none
+		sourceColumn: tail_number
+
+	column manufacturer
+		dataType: string
+		lineageTag: ef02d61f-3501-43d6-857e-92c1ae62b418
+		summarizeBy: none
+		sourceColumn: manufacturer
+
+	column model
+		dataType: string
+		lineageTag: 7fd610e4-658c-4eed-a337-ec47fa5f96fc
+		summarizeBy: none
+		sourceColumn: model
+
+	column age_band
+		dataType: string
+		lineageTag: 866c105f-8e4a-4264-a961-fc4ee08224b8
+		summarizeBy: none
+		sourceColumn: age_band
+
+	partition dim_aircraft = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost", "aviation_dw"),
+				    Data = Source{[Schema="project_dw",Item="dim_aircraft"]}[Data],
+				    Kept = Table.SelectColumns(Data, {"aircraft_key", "tail_number", "manufacturer", "model", "age_band"}),
+				    Typed = Table.TransformColumnTypes(Kept, {{"aircraft_key", Int64.Type}, {"tail_number", type text}, {"manufacturer", type text}, {"model", type text}, {"age_band", type text}})
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

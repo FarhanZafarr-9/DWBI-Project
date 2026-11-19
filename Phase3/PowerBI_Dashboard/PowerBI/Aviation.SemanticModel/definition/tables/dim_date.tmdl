@@ -1,0 +1,101 @@
+table dim_date
+	lineageTag: e5d9baf5-0d74-4a24-9343-57194854ed31
+	dataCategory: Time
+
+	column date_key
+		dataType: int64
+		isHidden
+		lineageTag: e0196271-6ae2-4668-845e-c1916e5d526f
+		summarizeBy: none
+		sourceColumn: date_key
+
+	column full_date
+		dataType: dateTime
+		isKey
+		formatString: Short Date
+		lineageTag: 9731a7bd-79bf-42ba-8555-93aa2218a71d
+		summarizeBy: none
+		sourceColumn: full_date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column day_of_week
+		dataType: string
+		lineageTag: 92fddc8c-e86d-43d9-99d6-b61195ed1c64
+		summarizeBy: none
+		sourceColumn: day_of_week
+
+	column week_of_year
+		dataType: int64
+		lineageTag: 9783e4dd-0055-4e87-a81e-ef35693620dc
+		summarizeBy: none
+		sourceColumn: week_of_year
+
+	column month
+		dataType: int64
+		lineageTag: 719d2200-a272-4a42-92bf-d9ae5c3d6857
+		summarizeBy: none
+		sourceColumn: month
+
+	column month_name
+		dataType: string
+		lineageTag: 91a821c1-bb91-4cd3-bc80-d577d3b5073e
+		summarizeBy: none
+		sourceColumn: month_name
+		sortByColumn: month
+
+	column quarter
+		dataType: int64
+		lineageTag: e7f84ae9-1b10-40ee-9962-bfaa14b65b38
+		summarizeBy: none
+		sourceColumn: quarter
+
+	column year
+		dataType: int64
+		lineageTag: 59475cb6-0d0f-45f3-af1d-7cf1239218fb
+		summarizeBy: none
+		sourceColumn: year
+
+	column season
+		dataType: string
+		lineageTag: 00721d45-08bb-496c-a7f1-5464bd18fe49
+		summarizeBy: none
+		sourceColumn: season
+
+	column is_weekend
+		dataType: boolean
+		lineageTag: 52df596a-d417-494e-bc88-edafccb694d6
+		summarizeBy: none
+		sourceColumn: is_weekend
+
+	column is_holiday
+		dataType: boolean
+		lineageTag: 25d4dcf2-96bb-45fb-b8b3-cc743b710cdc
+		summarizeBy: none
+		sourceColumn: is_holiday
+
+	column holiday_name
+		dataType: string
+		lineageTag: 563e314f-8ca0-4e2e-a47d-8beac98dce88
+		summarizeBy: none
+		sourceColumn: holiday_name
+
+	column Year-Month = FORMAT ( dim_date[full_date], "yyyy-MM" )
+		dataType: string
+		lineageTag: e9c7a8e7-b167-41fd-88db-5180d8d7f0bc
+		summarizeBy: none
+
+	partition dim_date = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost", "aviation_dw"),
+				    Data = Source{[Schema="project_dw",Item="dim_date"]}[Data],
+				    Kept = Table.SelectColumns(Data, {"date_key", "full_date", "day_of_week", "week_of_year", "month", "month_name", "quarter", "year", "season", "is_weekend", "is_holiday", "holiday_name"}),
+				    Typed = Table.TransformColumnTypes(Kept, {{"date_key", Int64.Type}, {"full_date", type date}, {"day_of_week", type text}, {"week_of_year", Int64.Type}, {"month", Int64.Type}, {"month_name", type text}, {"quarter", Int64.Type}, {"year", Int64.Type}, {"season", type text}, {"is_weekend", type logical}, {"is_holiday", type logical}, {"holiday_name", type text}}),
+				    Filtered = Table.SelectRows(Typed, each [date_key] <> -1)
+				in
+				    Filtered
+
+	annotation PBI_ResultType = Table
+

@@ -1,0 +1,256 @@
+{
+  "version": "1.1.0",
+  "diagrams": [
+    {
+      "ordinal": 0,
+      "scrollPosition": {
+        "x": 0,
+        "y": 0
+      },
+      "nodes": [
+        {
+          "location": {
+            "x": 824.67226071322261,
+            "y": -25.260588357285087
+          },
+          "nodeIndex": "dim_aircraft",
+          "nodeLineageTag": "cace07be-5d55-4dee-af32-d6f31dfde81e",
+          "size": {
+            "height": 200,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 427.62796551354865,
+            "y": 579.17981997685388
+          },
+          "nodeIndex": "dim_airline",
+          "nodeLineageTag": "471e75fa-c147-4504-bdf1-63b5184fdbb4",
+          "size": {
+            "height": 152,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 537.98082972128327,
+            "y": -50
+          },
+          "nodeIndex": "dim_airport",
+          "nodeLineageTag": "795760b9-e530-4709-b4b5-9c00372d23b7",
+          "size": {
+            "height": 224,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 186.80426739272889,
+            "y": 226.30965347887047
+          },
+          "nodeIndex": "dim_date",
+          "nodeLineageTag": "e5d9baf5-0d74-4a24-9343-57194854ed31",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 970.26797479559889,
+            "y": 227.43759516661339
+          },
+          "nodeIndex": "dim_flight_status",
+          "nodeLineageTag": "3f9b9e82-6114-4ef0-bbe3-b940d00e7444",
+          "size": {
+            "height": 200,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 336.78918902417325,
+            "y": 782.82004425374453
+          },
+          "nodeIndex": "dim_route",
+          "nodeLineageTag": "63faaa28-70ad-4e51-807b-d5f234d6a1b4",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 927.903422559099,
+            "y": 542.49676934430386
+          },
+          "nodeIndex": "dim_time",
+          "nodeLineageTag": "8efb9369-a3f6-450c-9bb9-790cd7abcf9c",
+          "size": {
+            "height": 176,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 626.0092887440328,
+            "y": 227.31755948576858
+          },
+          "nodeIndex": "fact_flight",
+          "nodeLineageTag": "ac089190-dae0-4d89-8799-4aadd9f9715d",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 50,
+            "y": 690.35290751468722
+          },
+          "nodeIndex": "fact_route_demand",
+          "nodeLineageTag": "ed7f0917-8431-49cd-a18e-d533126aac8b",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1204.267974795599,
+            "y": 466.41002212687226
+          },
+          "nodeIndex": "vw_airport_delay",
+          "nodeLineageTag": "1b3173f7-2c8c-4972-a71c-27e4cc9c9610",
+          "size": {
+            "height": 200,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1488.267974795599,
+            "y": 442.41002212687226
+          },
+          "nodeIndex": "vw_airport_demand",
+          "nodeLineageTag": "5d298bfe-4df0-4d48-afaa-742a298a9370",
+          "size": {
+            "height": 248,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1772.267974795599,
+            "y": 442.41002212687226
+          },
+          "nodeIndex": "vw_delay_cause_season",
+          "nodeLineageTag": "0b364093-358d-459e-8f03-158adf6d2c39",
+          "size": {
+            "height": 248,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 2056.267974795599,
+            "y": 442.41002212687226
+          },
+          "nodeIndex": "vw_delay_cause_share",
+          "nodeLineageTag": "76018eec-2a06-46b3-aedf-ae34969c2683",
+          "size": {
+            "height": 248,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 2340.267974795599,
+            "y": 430.41002212687226
+          },
+          "nodeIndex": "vw_flight_monthly",
+          "nodeLineageTag": "c2d1083f-d489-40e8-ae15-621907eda462",
+          "size": {
+            "height": 272,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 2624.267974795599,
+            "y": 454.41002212687226
+          },
+          "nodeIndex": "vw_hourly_congestion_scaled",
+          "nodeLineageTag": "bb47973f-a512-4705-8d66-f95e67759b02",
+          "size": {
+            "height": 224,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 2908.267974795599,
+            "y": 442.41002212687226
+          },
+          "nodeIndex": "vw_route_demand_ranking",
+          "nodeLineageTag": "759b6a25-dcbd-4e09-82ce-5ac88e599e33",
+          "size": {
+            "height": 248,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 3192.267974795599,
+            "y": 442.41002212687226
+          },
+          "nodeIndex": "vw_route_reliability",
+          "nodeLineageTag": "d57f24f0-e8aa-4ac7-ae60-dfad02358b44",
+          "size": {
+            "height": 248,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 3476.267974795599,
+            "y": 416.41002212687226
+          },
+          "nodeIndex": "vw_weather_delay",
+          "nodeLineageTag": "7de221fd-d0d2-4863-8fcd-2e7f0f08a8cf",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        }
+      ],
+      "name": "All tables",
+      "zoomValue": 100,
+      "pinKeyFieldsToTop": false,
+      "showExtraHeaderInfo": false,
+      "hideKeyFieldsWhenCollapsed": false,
+      "tablesLocked": false
+    }
+  ],
+  "selectedDiagram": "All tables",
+  "defaultDiagram": "All tables"
+}

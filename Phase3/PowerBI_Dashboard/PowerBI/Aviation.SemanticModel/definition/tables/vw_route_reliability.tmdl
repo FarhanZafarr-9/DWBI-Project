@@ -1,0 +1,60 @@
+table vw_route_reliability
+	lineageTag: d57f24f0-e8aa-4ac7-ae60-dfad02358b44
+
+	column route_name
+		dataType: string
+		lineageTag: d16e8134-d33a-4b8f-a215-58bb4920160f
+		summarizeBy: none
+		sourceColumn: route_name
+
+	column origin_code
+		dataType: string
+		lineageTag: efb180dc-00c9-4d3e-8b25-063ecef1da6f
+		summarizeBy: none
+		sourceColumn: origin_code
+
+	column dest_code
+		dataType: string
+		lineageTag: 3ce5247f-0455-4824-9d06-c351a6a2180e
+		summarizeBy: none
+		sourceColumn: dest_code
+
+	column distance_band
+		dataType: string
+		lineageTag: 4d0ae6e2-1a6c-418a-b524-54f62f089d0a
+		summarizeBy: none
+		sourceColumn: distance_band
+
+	column flights
+		dataType: int64
+		formatString: #,0
+		lineageTag: 2914d7ca-0029-486b-9502-955ed4c76791
+		summarizeBy: sum
+		sourceColumn: flights
+
+	column cancelled
+		dataType: int64
+		formatString: #,0
+		lineageTag: c0885b9f-18cf-47aa-a7a1-bb097a1b5f48
+		summarizeBy: sum
+		sourceColumn: cancelled
+
+	column avg_dep_delay_min
+		dataType: double
+		lineageTag: 57d30268-0f7e-4d69-99db-1dcb5d512552
+		summarizeBy: sum
+		sourceColumn: avg_dep_delay_min
+
+	partition vw_route_reliability = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost", "aviation_dw"),
+				    Data = Source{[Schema="project_reporting",Item="vw_route_reliability"]}[Data],
+				    Kept = Table.SelectColumns(Data, {"route_name", "origin_code", "dest_code", "distance_band", "flights", "cancelled", "avg_dep_delay_min"}),
+				    Typed = Table.TransformColumnTypes(Kept, {{"route_name", type text}, {"origin_code", type text}, {"dest_code", type text}, {"distance_band", type text}, {"flights", Int64.Type}, {"cancelled", Int64.Type}, {"avg_dep_delay_min", type number}})
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

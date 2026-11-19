@@ -1,0 +1,41 @@
+table dim_time
+	lineageTag: 8efb9369-a3f6-450c-9bb9-790cd7abcf9c
+
+	column time_key
+		dataType: int64
+		isHidden
+		lineageTag: b820df9d-d25f-48e2-a7b8-0e363392ad1b
+		summarizeBy: none
+		sourceColumn: time_key
+
+	column hour_of_day
+		dataType: int64
+		lineageTag: e52fb5d9-d88a-445e-8c38-85f15e7110c1
+		summarizeBy: none
+		sourceColumn: hour_of_day
+
+	column time_band
+		dataType: string
+		lineageTag: 33abbd2e-5abc-4f6c-b54c-fb13c625f6a9
+		summarizeBy: none
+		sourceColumn: time_band
+
+	column is_peak
+		dataType: boolean
+		lineageTag: 027c6fbb-8e78-40c4-ae9d-71c8e08cb178
+		summarizeBy: none
+		sourceColumn: is_peak
+
+	partition dim_time = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost", "aviation_dw"),
+				    Data = Source{[Schema="project_dw",Item="dim_time"]}[Data],
+				    Kept = Table.SelectColumns(Data, {"time_key", "hour_of_day", "time_band", "is_peak"}),
+				    Typed = Table.TransformColumnTypes(Kept, {{"time_key", Int64.Type}, {"hour_of_day", Int64.Type}, {"time_band", type text}, {"is_peak", type logical}})
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

@@ -1,0 +1,89 @@
+table dim_route
+	lineageTag: 63faaa28-70ad-4e51-807b-d5f234d6a1b4
+
+	column route_key
+		dataType: int64
+		isHidden
+		lineageTag: ab668fd4-ea53-4c5a-bf72-0af7263828d4
+		summarizeBy: none
+		sourceColumn: route_key
+
+	column origin_code
+		dataType: string
+		lineageTag: b430a2ff-95ab-42f3-b5b5-98032cd908e4
+		summarizeBy: none
+		sourceColumn: origin_code
+
+	column dest_code
+		dataType: string
+		lineageTag: db6a2c8b-8402-4e6d-96bf-77195c90218c
+		summarizeBy: none
+		sourceColumn: dest_code
+
+	column route_name
+		dataType: string
+		lineageTag: 026e1d9c-f3bc-49d8-86a4-81a7b491a9b2
+		summarizeBy: none
+		sourceColumn: route_name
+
+	column distance_miles
+		dataType: int64
+		formatString: #,0
+		lineageTag: 63d5f5c2-fc2d-4371-bf90-9db7c733041f
+		summarizeBy: sum
+		sourceColumn: distance_miles
+
+	column distance_band
+		dataType: string
+		lineageTag: 55954a1f-412b-4223-beca-91c7e3b670cb
+		summarizeBy: none
+		sourceColumn: distance_band
+
+	column 'Route Flights' = CALCULATE ( COUNTROWS ( fact_flight ) )
+		dataType: int64
+		formatString: #,0
+		lineageTag: 139f097c-2a6a-4d4a-a5c1-4af8ea899db3
+		summarizeBy: none
+
+	column 'Route Avg Dep Delay' = CALCULATE ( AVERAGE ( fact_flight[dep_delay_min] ) )
+		dataType: double
+		formatString: 0.0
+		lineageTag: 76e4da8f-e4c4-40a8-b619-3f0200d45742
+		summarizeBy: none
+
+	column 'Route Passengers' = CALCULATE ( SUM ( fact_route_demand[passengers] ) )
+		dataType: int64
+		formatString: #,0
+		lineageTag: 77ac5e98-5a17-4c05-aa95-185dd7569ef5
+		summarizeBy: none
+
+	column 'Route Passenger Rank' =
+			IF ( dim_route[route_name] = "UNK-UNK" || ISBLANK ( dim_route[Route Passengers] ), BLANK (),
+			RANKX ( FILTER ( dim_route, dim_route[route_name] <> "UNK-UNK" && NOT ISBLANK ( dim_route[Route Passengers] ) ),
+			dim_route[Route Passengers], , DESC ) )
+		dataType: int64
+		formatString: 0
+		lineageTag: 9d0dd1c8-ff51-4f33-b25e-ba5f47f40e13
+		summarizeBy: none
+
+	column 'Route Delay Rank' =
+			IF ( dim_route[Route Flights] < 500, BLANK (),
+			RANKX ( FILTER ( dim_route, dim_route[Route Flights] >= 500 ), dim_route[Route Avg Dep Delay], , DESC ) )
+		dataType: int64
+		formatString: 0
+		lineageTag: 49370bed-f3f4-460c-bb6a-9054ca2a2ba2
+		summarizeBy: none
+
+	partition dim_route = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost", "aviation_dw"),
+				    Data = Source{[Schema="project_dw",Item="dim_route"]}[Data],
+				    Kept = Table.SelectColumns(Data, {"route_key", "origin_code", "dest_code", "route_name", "distance_miles", "distance_band"}),
+				    Typed = Table.TransformColumnTypes(Kept, {{"route_key", Int64.Type}, {"origin_code", type text}, {"dest_code", type text}, {"route_name", type text}, {"distance_miles", Int64.Type}, {"distance_band", type text}})
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

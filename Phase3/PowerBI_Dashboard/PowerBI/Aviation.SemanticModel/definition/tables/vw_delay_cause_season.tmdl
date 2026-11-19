@@ -1,0 +1,64 @@
+table vw_delay_cause_season
+	lineageTag: 0b364093-358d-459e-8f03-158adf6d2c39
+
+	column season
+		dataType: string
+		lineageTag: 2a6fca17-381d-4afd-b5d3-af473a61966c
+		summarizeBy: none
+		sourceColumn: season
+
+	column carrier_min
+		dataType: int64
+		formatString: #,0
+		lineageTag: 4cd7124d-86c7-4473-910d-38c8d4945eb4
+		summarizeBy: sum
+		sourceColumn: carrier_min
+
+	column weather_min
+		dataType: int64
+		formatString: #,0
+		lineageTag: 52b92228-8794-462f-bc5d-b15fc8dc1fa3
+		summarizeBy: sum
+		sourceColumn: weather_min
+
+	column nas_min
+		dataType: int64
+		formatString: #,0
+		lineageTag: 6967e34a-aea8-4d58-a075-19fa51b31259
+		summarizeBy: sum
+		sourceColumn: nas_min
+
+	column security_min
+		dataType: int64
+		formatString: #,0
+		lineageTag: 77ac8599-b2c4-42fa-9f16-6f522f38fe4b
+		summarizeBy: sum
+		sourceColumn: security_min
+
+	column late_aircraft_min
+		dataType: int64
+		formatString: #,0
+		lineageTag: 38c2750f-5053-4fe5-a7a3-cf7f7dbe9294
+		summarizeBy: sum
+		sourceColumn: late_aircraft_min
+
+	column total_min
+		dataType: int64
+		formatString: #,0
+		lineageTag: 760aef3d-48a2-4ad4-ab53-c981796950a6
+		summarizeBy: sum
+		sourceColumn: total_min
+
+	partition vw_delay_cause_season = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost", "aviation_dw"),
+				    Data = Source{[Schema="project_reporting",Item="vw_delay_cause_season"]}[Data],
+				    Kept = Table.SelectColumns(Data, {"season", "carrier_min", "weather_min", "nas_min", "security_min", "late_aircraft_min", "total_min"}),
+				    Typed = Table.TransformColumnTypes(Kept, {{"season", type text}, {"carrier_min", Int64.Type}, {"weather_min", Int64.Type}, {"nas_min", Int64.Type}, {"security_min", Int64.Type}, {"late_aircraft_min", Int64.Type}, {"total_min", Int64.Type}})
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

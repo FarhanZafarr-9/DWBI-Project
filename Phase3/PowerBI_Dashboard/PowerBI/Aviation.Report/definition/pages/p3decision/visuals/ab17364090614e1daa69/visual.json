@@ -1,0 +1,37 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
+  "name": "ab17364090614e1daa69",
+  "position": {
+    "x": 20,
+    "y": 676,
+    "z": 8000,
+    "width": 1240,
+    "height": 40,
+    "tabOrder": 8000
+  },
+  "visual": {
+    "visualType": "textbox",
+    "objects": {
+      "general": [
+        {
+          "properties": {
+            "paragraphs": [
+              {
+                "textRuns": [
+                  {
+                    "value": "Top-right of the scatter is high demand; low on that chart means low reliability. Act where demand is high and on-time % is low. UNK-UNK route excluded.",
+                    "textStyle": {
+                      "fontSize": "9pt",
+                      "color": "#555555"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

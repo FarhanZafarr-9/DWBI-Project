@@ -1,0 +1,61 @@
+table vw_airport_demand
+	lineageTag: 5d298bfe-4df0-4d48-afaa-742a298a9370
+
+	column iata_code
+		dataType: string
+		lineageTag: 4ce07311-ec01-4c6f-8f34-e98ab1aeadc5
+		summarizeBy: none
+		sourceColumn: iata_code
+
+	column airport_name
+		dataType: string
+		lineageTag: 070346af-2212-4412-be4f-05e7bd47f60d
+		summarizeBy: none
+		sourceColumn: airport_name
+
+	column year
+		dataType: int64
+		lineageTag: 06d94838-f3e1-4b07-b0aa-ecae4ac9b979
+		summarizeBy: none
+		sourceColumn: year
+
+	column month
+		dataType: int64
+		lineageTag: 86a527ba-e47b-4429-bd5d-ccaf5afe810e
+		summarizeBy: none
+		sourceColumn: month
+
+	column departures
+		dataType: int64
+		formatString: #,0
+		lineageTag: 563c3799-64f5-4d9c-8349-690ccc6f32db
+		summarizeBy: sum
+		sourceColumn: departures
+
+	column passengers
+		dataType: int64
+		formatString: #,0
+		lineageTag: 94d18ad3-d73f-4f87-ad29-2e164f3ba1d0
+		summarizeBy: sum
+		sourceColumn: passengers
+
+	column seats
+		dataType: int64
+		formatString: #,0
+		lineageTag: 54747879-e8f0-46bd-a722-03cb7f9f69f2
+		summarizeBy: sum
+		sourceColumn: seats
+
+	partition vw_airport_demand = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost", "aviation_dw"),
+				    Data = Source{[Schema="project_reporting",Item="vw_airport_demand"]}[Data],
+				    Kept = Table.SelectColumns(Data, {"iata_code", "airport_name", "year", "month", "departures", "passengers", "seats"}),
+				    Typed = Table.TransformColumnTypes(Kept, {{"iata_code", type text}, {"airport_name", type text}, {"year", Int64.Type}, {"month", Int64.Type}, {"departures", Int64.Type}, {"passengers", Int64.Type}, {"seats", Int64.Type}})
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

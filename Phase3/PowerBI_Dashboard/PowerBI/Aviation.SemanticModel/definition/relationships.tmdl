@@ -1,0 +1,45 @@
+relationship dacf8612-89ad-41cf-a37e-4e91402a2972
+	fromColumn: fact_flight.date_key
+	toColumn: dim_date.date_key
+
+relationship 8cf665d0-94bf-488a-81b4-0cc4e385fba3
+	fromColumn: fact_flight.sched_dep_time_key
+	toColumn: dim_time.time_key
+
+relationship c04a0d37-dc8b-4ca9-8a0f-8719d2b3bcb0
+	fromColumn: fact_flight.airline_key
+	toColumn: dim_airline.airline_key
+
+relationship ebf20d03-7a6f-4ce8-a9f4-26b7c870205c
+	fromColumn: fact_flight.origin_airport_key
+	toColumn: dim_airport.airport_key
+
+relationship a532cd85-4dbe-40ce-b347-35bea5a2fac1
+	isActive: false
+	fromColumn: fact_flight.dest_airport_key
+	toColumn: dim_airport.airport_key
+
+relationship ac4eab0a-bf4e-47fa-9af1-4cb686981dd8
+	fromColumn: fact_flight.route_key
+	toColumn: dim_route.route_key
+
+relationship 0faede2c-d736-48c9-9467-1a4c10670131
+	fromColumn: fact_flight.aircraft_key
+	toColumn: dim_aircraft.aircraft_key
+
+relationship 2653b638-6d1c-4fdc-8064-9fe8384d3763
+	fromColumn: fact_flight.status_key
+	toColumn: dim_flight_status.status_key
+
+relationship 0992f2b4-90cc-4d08-9e99-d470bac1e3d6
+	fromColumn: fact_route_demand.date_key
+	toColumn: dim_date.date_key
+
+relationship 027e9c0b-756b-4ef8-a2d8-4ed0d47280b8
+	fromColumn: fact_route_demand.airline_key
+	toColumn: dim_airline.airline_key
+
+relationship 036a6b84-4767-40d3-a290-14c91ae00abb
+	fromColumn: fact_route_demand.route_key
+	toColumn: dim_route.route_key
+

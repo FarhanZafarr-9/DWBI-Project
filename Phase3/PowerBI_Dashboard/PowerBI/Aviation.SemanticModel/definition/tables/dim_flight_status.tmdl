@@ -1,0 +1,47 @@
+table dim_flight_status
+	lineageTag: 3f9b9e82-6114-4ef0-bbe3-b940d00e7444
+
+	column status_key
+		dataType: int64
+		isHidden
+		lineageTag: 1dd1f8f7-b5d2-4633-8f13-1ae03e5515cc
+		summarizeBy: none
+		sourceColumn: status_key
+
+	column status_code
+		dataType: string
+		lineageTag: 2f5c8fbe-6cff-4012-8bf6-ff804b6891c3
+		summarizeBy: none
+		sourceColumn: status_code
+
+	column flight_status
+		dataType: string
+		lineageTag: 75acc537-0e4a-4c16-b274-75032a7cb6d1
+		summarizeBy: none
+		sourceColumn: flight_status
+
+	column cancellation_reason
+		dataType: string
+		lineageTag: 6ce41e84-4c03-4931-aae8-2652d4cef913
+		summarizeBy: none
+		sourceColumn: cancellation_reason
+
+	column delay_category
+		dataType: string
+		lineageTag: 6ae2393d-6963-4ce1-a10e-babab5421379
+		summarizeBy: none
+		sourceColumn: delay_category
+
+	partition dim_flight_status = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost", "aviation_dw"),
+				    Data = Source{[Schema="project_dw",Item="dim_flight_status"]}[Data],
+				    Kept = Table.SelectColumns(Data, {"status_key", "status_code", "flight_status", "cancellation_reason", "delay_category"}),
+				    Typed = Table.TransformColumnTypes(Kept, {{"status_key", Int64.Type}, {"status_code", type text}, {"flight_status", type text}, {"cancellation_reason", type text}, {"delay_category", type text}})
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

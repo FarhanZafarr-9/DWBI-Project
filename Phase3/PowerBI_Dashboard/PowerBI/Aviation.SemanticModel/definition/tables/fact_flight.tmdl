@@ -1,0 +1,249 @@
+table fact_flight
+	lineageTag: ac089190-dae0-4d89-8799-4aadd9f9715d
+
+	measure 'Total Flights' = COUNTROWS ( fact_flight )
+		formatString: #,0
+		lineageTag: 7aa8d370-f959-41b3-bcb5-9ae557bd91ff
+
+	measure 'Est. Flights (x4)' = [Total Flights] * 4
+		formatString: #,0
+		lineageTag: 80b4cd86-3636-4cb0-9bb2-601ac9564e7e
+
+	measure 'Cancelled Flights' = CALCULATE ( COUNTROWS ( fact_flight ), fact_flight[is_cancelled] = TRUE () )
+		formatString: #,0
+		lineageTag: 36eb937a-a81a-4752-bc2e-36ad9bfe9efd
+
+	measure 'Cancel %' = DIVIDE ( [Cancelled Flights], [Total Flights] )
+		formatString: 0.00%
+		lineageTag: 2582a3f4-5569-4c2b-a41f-a62fb0cdfc6c
+
+	measure 'Completed Flights' = CALCULATE ( COUNTROWS ( fact_flight ), fact_flight[is_cancelled] = FALSE (), fact_flight[is_diverted] = FALSE () )
+		formatString: #,0
+		lineageTag: df85ba0a-7cd4-408f-8c4c-7624955f6fd8
+
+	measure 'On-Time %' = DIVIDE ( CALCULATE ( [Completed Flights], fact_flight[arr_delay_min] < 15 ), [Completed Flights] )
+		formatString: 0.0%
+		lineageTag: bc5f1f39-fc74-4616-a5cc-2d6f0f9deb88
+
+	measure 'Avg Departure Delay' = AVERAGE ( fact_flight[dep_delay_min] )
+		formatString: 0.0
+		lineageTag: d614cb64-1526-49b9-a04c-ce9278adb758
+
+	measure 'Avg Arrival Delay' = AVERAGE ( fact_flight[arr_delay_min] )
+		formatString: 0.0
+		lineageTag: 2ee40e4d-59fe-4e6c-a30c-bef4b3b395fa
+
+	measure 'Avg Arrival Delay (by Destination)' = CALCULATE ( [Avg Arrival Delay], USERELATIONSHIP ( fact_flight[dest_airport_key], dim_airport[airport_key] ) )
+		formatString: 0.0
+		lineageTag: 79116afd-6441-41e7-a02e-f2a8ee951c6e
+
+	measure Carrier = SUM ( fact_flight[carrier_delay_min] )
+		formatString: #,0
+		lineageTag: bd9a747c-b95a-4f9a-940a-ae0bce0c9cdc
+
+	measure Weather = SUM ( fact_flight[weather_delay_min] )
+		formatString: #,0
+		lineageTag: d94e3e0c-90a9-4efe-806d-85f5c0d911d9
+
+	measure NAS = SUM ( fact_flight[nas_delay_min] )
+		formatString: #,0
+		lineageTag: 2ddf19fb-3a12-40c1-95b3-5886fe408814
+
+	measure Security = SUM ( fact_flight[security_delay_min] )
+		formatString: #,0
+		lineageTag: 749b2542-adce-4b0d-9c86-2dcf44851ae7
+
+	measure 'Late Aircraft' = SUM ( fact_flight[late_aircraft_delay_min] )
+		formatString: #,0
+		lineageTag: 06cb0137-1110-439c-ac8c-cf8bcbe7d40c
+
+	measure 'Total Cause Minutes' = [Carrier] + [Weather] + [NAS] + [Security] + [Late Aircraft]
+		formatString: #,0
+		lineageTag: 540cf525-669d-4e7e-948b-e754055c506f
+
+	measure 'Late Aircraft %' = DIVIDE ( [Late Aircraft], [Total Cause Minutes] )
+		formatString: 0.0%
+		lineageTag: 6dcc3377-c099-4fbc-bcd5-8e63f7458c73
+
+	measure 'Routes Served' = DISTINCTCOUNT ( fact_flight[route_key] )
+		formatString: #,0
+		lineageTag: d82f9b1a-cdc8-4bef-b6ca-d3c86eaf9550
+
+	measure 'Airports Served' = DISTINCTCOUNT ( fact_flight[origin_airport_key] )
+		formatString: #,0
+		lineageTag: 09ef7a39-82ec-4d33-af3b-61418797522f
+
+	measure 'Flights 2025 Jan-Aug' = CALCULATE ( [Total Flights], dim_date[year] = 2025, dim_date[month] <= 8 )
+		formatString: #,0
+		lineageTag: bff3b57c-49ec-429a-8e37-bdcdda148a1d
+
+	measure 'Flights 2026 Jan-Aug' = CALCULATE ( [Total Flights], dim_date[year] = 2026, dim_date[month] <= 8 )
+		formatString: #,0
+		lineageTag: f8105dd8-9ec7-4411-8357-4237fe8a30ed
+
+	measure 'Flights YoY % (Jan-Aug)' = DIVIDE ( [Flights 2026 Jan-Aug] - [Flights 2025 Jan-Aug], [Flights 2025 Jan-Aug] )
+		formatString: +0.0%;-0.0%;0.0%
+		lineageTag: b8fe1df4-365f-4ab7-a5bf-8352dc73ad5b
+
+	measure 'Airline Rank' = IF ( ISBLANK ( [On-Time %] ), BLANK (), RANKX ( FILTER ( ALL ( dim_airline[airline_name] ), NOT ISBLANK ( [On-Time %] ) ), [On-Time %], , DESC ) )
+		formatString: 0
+		lineageTag: 88f79df9-a1cd-49bf-8914-929f70a164be
+
+	measure 'Reliability Tier' =
+			VAR p = [On-Time %]
+			RETURN
+			    SWITCH ( TRUE (), ISBLANK ( p ), BLANK (), p >= 0.80, "High", p >= 0.75, "Medium", "Low" )
+		lineageTag: 1606f39c-4f11-4d3e-86b5-10f2b0aa55f6
+
+	measure 'Hourly Avg Delay' = IF ( SELECTEDVALUE ( dim_time[hour_of_day], -1 ) = -1, BLANK (), [Avg Departure Delay] )
+		formatString: 0.0
+		lineageTag: 028ac801-dbde-4767-8c05-8b19b7dcbb8c
+
+	measure 'Hourly Est. Flights' = IF ( SELECTEDVALUE ( dim_time[hour_of_day], -1 ) = -1, BLANK (), [Est. Flights (x4)] )
+		formatString: #,0
+		lineageTag: edf3f032-81da-4aa4-988a-520c03ecb0e5
+
+	measure 'Worst 10 Routes Avg Delay' =
+			VAR rk = MAX ( dim_route[Route Delay Rank] )
+			RETURN
+			    IF ( NOT ISBLANK ( rk ) && rk <= 10, [Avg Departure Delay] )
+		formatString: 0.0
+		lineageTag: f98066fc-ccd4-4a05-94a0-8209f52f63c6
+
+	measure 'Top 50 Routes On-Time %' =
+			VAR rk = MAX ( dim_route[Route Passenger Rank] )
+			RETURN
+			    IF ( NOT ISBLANK ( rk ) && rk <= 50, [On-Time %] )
+		formatString: 0.0%
+		lineageTag: 31c29ef0-ec9e-4cbd-acea-78ce4db29159
+
+	column date_key
+		dataType: int64
+		isHidden
+		lineageTag: faa26c16-995d-4ff3-a2a6-e54dbe82fee0
+		summarizeBy: none
+		sourceColumn: date_key
+
+	column sched_dep_time_key
+		dataType: int64
+		isHidden
+		lineageTag: 692c596d-7a66-4128-85a1-bc33f6aeeba5
+		summarizeBy: none
+		sourceColumn: sched_dep_time_key
+
+	column airline_key
+		dataType: int64
+		isHidden
+		lineageTag: 39efb611-8e6b-42bc-aa07-863ac60a72c8
+		summarizeBy: none
+		sourceColumn: airline_key
+
+	column origin_airport_key
+		dataType: int64
+		isHidden
+		lineageTag: 80343636-a025-45ff-8795-9ba5eebee662
+		summarizeBy: none
+		sourceColumn: origin_airport_key
+
+	column dest_airport_key
+		dataType: int64
+		isHidden
+		lineageTag: 4279eccb-7c98-4f7a-9be1-6b6a9cbbb51a
+		summarizeBy: none
+		sourceColumn: dest_airport_key
+
+	column route_key
+		dataType: int64
+		isHidden
+		lineageTag: c3a560b2-e277-481e-96ec-f79af7135950
+		summarizeBy: none
+		sourceColumn: route_key
+
+	column aircraft_key
+		dataType: int64
+		isHidden
+		lineageTag: 115908ca-7ef9-45c2-adf1-104dd5fff4f8
+		summarizeBy: none
+		sourceColumn: aircraft_key
+
+	column status_key
+		dataType: int64
+		isHidden
+		lineageTag: 82647dde-bde0-410f-a746-35f53128d0f3
+		summarizeBy: none
+		sourceColumn: status_key
+
+	column dep_delay_min
+		dataType: int64
+		formatString: #,0
+		lineageTag: 370e328f-808c-4aae-9992-95b22bac20ad
+		summarizeBy: sum
+		sourceColumn: dep_delay_min
+
+	column arr_delay_min
+		dataType: int64
+		formatString: #,0
+		lineageTag: d5ca6262-007d-434a-9632-b51a73eefc66
+		summarizeBy: sum
+		sourceColumn: arr_delay_min
+
+	column carrier_delay_min
+		dataType: int64
+		formatString: #,0
+		lineageTag: ac1f5b78-05c5-4cc6-93bb-f154646ac26d
+		summarizeBy: sum
+		sourceColumn: carrier_delay_min
+
+	column weather_delay_min
+		dataType: int64
+		formatString: #,0
+		lineageTag: 31fba9ce-63e5-4484-b342-99c660b634df
+		summarizeBy: sum
+		sourceColumn: weather_delay_min
+
+	column nas_delay_min
+		dataType: int64
+		formatString: #,0
+		lineageTag: 6ae284aa-dd33-4e57-9645-178aa922e734
+		summarizeBy: sum
+		sourceColumn: nas_delay_min
+
+	column security_delay_min
+		dataType: int64
+		formatString: #,0
+		lineageTag: 24962ab9-cc9d-464e-aed3-8be5754f820f
+		summarizeBy: sum
+		sourceColumn: security_delay_min
+
+	column late_aircraft_delay_min
+		dataType: int64
+		formatString: #,0
+		lineageTag: 873abcb9-cfbd-4e8c-975b-8fcd5bf99696
+		summarizeBy: sum
+		sourceColumn: late_aircraft_delay_min
+
+	column is_cancelled
+		dataType: boolean
+		lineageTag: e5aeacef-1fb9-4519-8e07-1d26fdff942e
+		summarizeBy: none
+		sourceColumn: is_cancelled
+
+	column is_diverted
+		dataType: boolean
+		lineageTag: 98ab7d36-9241-4e14-887d-1a78c1185b58
+		summarizeBy: none
+		sourceColumn: is_diverted
+
+	partition fact_flight = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost", "aviation_dw"),
+				    Data = Source{[Schema="project_dw",Item="fact_flight"]}[Data],
+				    Kept = Table.SelectColumns(Data, {"date_key", "sched_dep_time_key", "airline_key", "origin_airport_key", "dest_airport_key", "route_key", "aircraft_key", "status_key", "dep_delay_min", "arr_delay_min", "carrier_delay_min", "weather_delay_min", "nas_delay_min", "security_delay_min", "late_aircraft_delay_min", "is_cancelled", "is_diverted"}),
+				    Typed = Table.TransformColumnTypes(Kept, {{"date_key", Int64.Type}, {"sched_dep_time_key", Int64.Type}, {"airline_key", Int64.Type}, {"origin_airport_key", Int64.Type}, {"dest_airport_key", Int64.Type}, {"route_key", Int64.Type}, {"aircraft_key", Int64.Type}, {"status_key", Int64.Type}, {"dep_delay_min", Int64.Type}, {"arr_delay_min", Int64.Type}, {"carrier_delay_min", Int64.Type}, {"weather_delay_min", Int64.Type}, {"nas_delay_min", Int64.Type}, {"security_delay_min", Int64.Type}, {"late_aircraft_delay_min", Int64.Type}, {"is_cancelled", type logical}, {"is_diverted", type logical}})
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

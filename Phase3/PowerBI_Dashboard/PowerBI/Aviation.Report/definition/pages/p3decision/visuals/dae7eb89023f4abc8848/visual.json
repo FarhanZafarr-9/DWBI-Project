@@ -1,0 +1,129 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
+  "name": "dae7eb89023f4abc8848",
+  "position": {
+    "x": 20,
+    "y": 195,
+    "z": 5000,
+    "width": 820,
+    "height": 475,
+    "tabOrder": 5000
+  },
+  "visual": {
+    "visualType": "scatterChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_route"
+                    }
+                  },
+                  "Property": "route_name"
+                }
+              },
+              "queryRef": "dim_route.route_name",
+              "nativeQueryRef": "route_name"
+            }
+          ]
+        },
+        "X": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_route_demand"
+                    }
+                  },
+                  "Property": "Top 50 Routes Passengers"
+                }
+              },
+              "queryRef": "fact_route_demand.Top 50 Routes Passengers",
+              "nativeQueryRef": "Top 50 Routes Passengers"
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_flight"
+                    }
+                  },
+                  "Property": "Top 50 Routes On-Time %"
+                }
+              },
+              "queryRef": "fact_flight.Top 50 Routes On-Time %",
+              "nativeQueryRef": "Top 50 Routes On-Time %"
+            }
+          ]
+        },
+        "Size": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_route_demand"
+                    }
+                  },
+                  "Property": "Top 50 Routes Load Factor %"
+                }
+              },
+              "queryRef": "fact_route_demand.Top 50 Routes Load Factor %",
+              "nativeQueryRef": "Top 50 Routes Load Factor %"
+            }
+          ]
+        }
+      }
+    },
+    "objects": {
+      "bubbles": [
+        {
+          "properties": {
+            "bubbleSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "-15L"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Top 50 Routes: Passengers vs On-Time % (size = load factor)'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

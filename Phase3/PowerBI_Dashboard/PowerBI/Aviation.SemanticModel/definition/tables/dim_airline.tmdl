@@ -1,0 +1,35 @@
+table dim_airline
+	lineageTag: 471e75fa-c147-4504-bdf1-63b5184fdbb4
+
+	column airline_key
+		dataType: int64
+		isHidden
+		lineageTag: 8a09e964-9040-48bd-819c-760113365cb1
+		summarizeBy: none
+		sourceColumn: airline_key
+
+	column carrier_code
+		dataType: string
+		lineageTag: 33003842-850f-42b7-89b7-ae1e186e55a5
+		summarizeBy: none
+		sourceColumn: carrier_code
+
+	column airline_name
+		dataType: string
+		lineageTag: a4f93e6a-75c7-4e8f-ae50-bbac2f948f65
+		summarizeBy: none
+		sourceColumn: airline_name
+
+	partition dim_airline = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost", "aviation_dw"),
+				    Data = Source{[Schema="project_dw",Item="dim_airline"]}[Data],
+				    Kept = Table.SelectColumns(Data, {"airline_key", "carrier_code", "airline_name"}),
+				    Typed = Table.TransformColumnTypes(Kept, {{"airline_key", Int64.Type}, {"carrier_code", type text}, {"airline_name", type text}})
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+
