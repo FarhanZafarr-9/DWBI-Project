@@ -9,7 +9,7 @@ relates to passenger demand**.
 
 - Team: Farhan (23L-2589), Haris Hassaan (23L-2642), Muhammad Zuraiz Anjum (23L-2547), Zoraiz Rizwan (23L-6008)
 - Repository: <https://github.com/FarhanZafarr-9/DWBI-Project.git>
-- Current status: **Phase 2 complete and validated** — Phase 3 (OLAP, dashboards, insights) is next.
+- Current status: **Phase 2 complete and validated; Phase 3 SQL and reports delivered** — dashboard/PDF/PPT artefacts are the remaining step.
 
 ---
 
@@ -152,10 +152,12 @@ DWBI-Project/
 │   ├── DATA_CLEANING_REPORT.md / Data_Cleaning_Report.pdf
 │   └── DATA_QUALITY_REPORT.md  / Data_Quality_Report.pdf
 ├── Phase3/
+│   ├── 01_analytical_queries.sql
 │   ├── 02_olap_queries.sql
 │   ├── 03_reporting_views.sql
 │   ├── 04_factor_analysis_views.sql
-│   └── Business_Insights_Report.md
+│   ├── 05_indexing_queries.sql
+│   └── *.md                        # insights, indexing report, dashboard spec, outline
 └── Planning/                      # gap checklists, plans, lab outlines
 ```
 
@@ -246,21 +248,22 @@ ORDER BY passed, check_name;
 - 102,821 facts use the `-1` Unknown member; `UNK-UNK` (261 T-100 rows, 14.8 M passengers)
   is the Unknown route, not a real route — it is filtered inside every Gold view.
 - FAA is a single current registry snapshot; historical aircraft attributes are approximate.
-- `project_reporting` now holds the Phase 3 views; dashboard pages are still pending.
+- `project_reporting` holds the Phase 3 views; the dashboard build spec exists, but the `.pbix` and screenshots are not in the repo.
 
 ---
 
-## 8. Phase 3 roadmap
+## 8. Phase 3 status
 
-The Phase 2 gaps above are inputs to Phase 3, not failures:
+The Phase 2 gaps above were inputs to Phase 3, not failures. Delivered in SQL + Markdown:
 
-- Analytical SQL Queries — airline/route rankings, delay causes by season, aircraft age
-- OLAP Queries — roll-up, drill-down, slice and dice via the Date and Airport hierarchies
-- Reporting Views — `project_reporting` views, including the high-demand / low-reliability join
-- Indexing Report — built on the 8 indexes and 24 monthly partitions already in `03_dw_tables.sql`
-- Power BI Dashboard + screenshots — BR7 and the 10 business questions
-- Business Insights Report + final presentation — the "what affects / how it affects" story
+- `01_analytical_queries.sql` — 12 queries answering the 10 business questions
+- `02_olap_queries.sql` — labelled ROLLUP and CUBE
+- `03_reporting_views.sql` / `04_factor_analysis_views.sql` — Gold views
+- `05_indexing_queries.sql` + `Indexing_Performance_Report.md` — join/index/partition evidence
+- `Delay_Factor_Insights.md` / `Passenger_Impact_Insights.md` — factor → passenger story
+- `Dashboard_Specification.md` / `Final_Presentation_Outline.md` — build specs
 
+Still produced outside the repo: the `.pbix`, screenshots, Phase 3 PDFs and PPT.
 See `reference.md` for the full Phase 1 intent → Phase 2 delivery → Phase 3 handover mapping.
 
 ---

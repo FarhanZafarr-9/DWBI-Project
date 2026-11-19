@@ -123,12 +123,12 @@ results:
 
 ## 5. What Phase 2 deliberately does *not* answer yet
 
-These are known gaps, not oversights. They should be stated plainly in Phase 3
-rather than papered over:
+These were known gaps, not oversights. They were stated plainly in Phase 3 and closed by
+the SQL and reports listed in §6.1 and under `Phase3/`; this section records the Phase 2
+starting point, not the final state:
 
-- **Reporting layer is empty.** `project_reporting` is declared but has no views or
-  marts. No OLAP, no dashboards, so BR7 and the "answer all 10 questions" success
-  criterion are still outstanding.
+- **Reporting layer was empty.** `project_reporting` had been declared but held no views
+  or marts; BR7 and the "answer all 10 questions" criterion were outstanding at that point.
 - **Cause analysis is absent.** The five delay-cause columns are loaded but no
   share-by-season or ranking query has been run. Q4 cannot be called answered.
 - **Weather relationship is untested.** NOAA ends 2025-08-27 and is UTC while

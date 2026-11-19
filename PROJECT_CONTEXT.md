@@ -50,7 +50,7 @@ DWBI-Project/
 │       ├── requirements.txt
 │       ├── scripts/                    # 00-04 download/build/verify only
 │       └── data/                       # reference/ (seeded), raw_data/ (gitignored), cleaned_data/
-└── Phase2/
+├── Phase2/
     ├── etl_python/                     # 05_prepare_staging.py (flat CSV builder)
     ├── 00_create_database.sql          # CREATE DATABASE aviation_dw
     ├── 01_create_schemas.sql           # project_staging, project_dw, project_reporting
@@ -64,6 +64,13 @@ DWBI-Project/
     ├── 09_data_quality_checks.sql      # 30 checks -> project_staging.dq_check_result
     ├── 99_reset_database.sql           # drops the three schemas (destructive)
     └── DATA_*_REPORT.md / Data_*_Report.pdf   # cleaning and DQ reports
+├── Phase3/
+│   ├── 01_analytical_queries.sql       # 12 business-question queries
+│   ├── 02_olap_queries.sql             # labelled ROLLUP / CUBE
+│   ├── 03_reporting_views.sql / 04_factor_analysis_views.sql
+│   ├── 05_indexing_queries.sql         # join, index and partition experiments
+│   └── *.md                            # insights, indexing report, dashboard, outline
+└── Planning/                           # gap checklists, plans, lab outlines
 ```
 
 Run order: Python `Phase2/etl_python/05_prepare_staging.py` after `04`, then SQL `00` → `01` → `02` →
@@ -162,7 +169,7 @@ The Phase 1 physical model (`schema.dbml`, `Schema.pdf`) uses schema **`dw`**, w
 ## 8. Current status and next steps
 
 - Phase 1 (design, 30%): **complete** — documents and data pack present.
-- Phase 2 (implementation, 40%): **gap closure in progress** — all schemas, staging, dimensions, facts, ETL, DQ checks and reports are in the repo. Decisions D1–D4 are settled: the two flight-based facts now use a deterministic **25% sample** (`raw_id % 4 = 0` → 2,932,587 flight and 2,912,318 aircraft-route rows, live verified), weather is converted to local time in ETL with the `dim_date` boundary enforced, scripts are renumbered for a clean run order, and the KPI mapping is team-defined. Final DQ result: 30/30 pass, 0 warnings, 0 failures; 2,880,977 sampled flights carry a departure delay. See `Planning/Phase2_Gaps_Checklist.md` and `SUBMISSION_REPORT.md`.
-- Phase 3 (analytics & BI, 30%): not started — OLAP queries, reporting views, indexing report, dashboards and business insights.
+- Phase 2 (implementation, 40%): **complete and validated** — all schemas, staging, dimensions, facts, ETL, DQ checks and reports are in the repo. Decisions D1–D4 are settled: the two flight-based facts now use a deterministic **25% sample** (`raw_id % 4 = 0` → 2,932,587 flight and 2,912,318 aircraft-route rows, live verified), weather is converted to local time in ETL with the `dim_date` boundary enforced, scripts are renumbered for a clean run order, and the KPI mapping is team-defined. Final DQ result: 30/30 pass, 0 warnings, 0 failures; 2,880,977 sampled flights carry a departure delay. See `Planning/Phase2_Gaps_Checklist.md` and `SUBMISSION_REPORT.md`.
+- Phase 3 (analytics & BI, 30%): **SQL and Markdown delivered** — analytical/OLAP SQL, Gold views, indexing evidence, factor and passenger insights, dashboard spec and presentation outline. The `.pbix`, screenshots, Phase 3 PDFs and PPT are produced outside the repo.
 
-Suggested next work: build `project_reporting` views for the 10 business questions (especially the high-demand / low-reliability cross-fact join), then the analytical and OLAP SQL, indexing report and Power BI dashboards. `reference.md` maps each Phase 3 deliverable to the Phase 2 input it builds on.
+Remaining: the user-owned final artefacts and, only on explicit approval, one data-affecting `05`→`09` reload to confirm the syntax refactors reproduce the same counts. `reference.md` maps each Phase 3 deliverable to the Phase 2 input it builds on.

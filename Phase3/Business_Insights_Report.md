@@ -5,6 +5,10 @@
 **Format note:** this Markdown file is the source-of-truth outline for the PDF report. The
 PDF is generated from it later; no PDF is committed.
 
+**Evidence:** `Indexing_Performance_Report.md`, `Delay_Factor_Insights.md`,
+`Passenger_Impact_Insights.md`, `Dashboard_Specification.md`,
+`Final_Presentation_Outline.md`.
+
 ---
 
 ## Page 1 — Architecture at a glance
