@@ -332,6 +332,30 @@ The Phase 2 gaps above were inputs to Phase 3, not failures. Delivered in SQL + 
 - `Delay_Factor_Insights.md` / `Passenger_Impact_Insights.md` — factor → passenger story
 - `Dashboard_Specification.md` / `Final_Presentation_Outline.md` — build specs
 
+The flow from warehouse to decision:
+
+```mermaid
+flowchart LR
+    Q["Q1–Q10<br/>business questions"]
+    A["01_analytical_queries.sql<br/>12 analytical queries"]
+    O["02_olap_queries.sql<br/>ROLLUP + CUBE"]
+    D[("project_dw<br/>4 facts · 8 dimensions")]
+    V["project_reporting<br/>9 Gold views"]
+    B["Power BI<br/>Import model"]
+    P1["Page 1<br/>Executive Overview"]
+    P2["Page 2<br/>Detailed Analysis"]
+    P3["Page 3<br/>Decision"]
+    X["05_indexing_queries.sql<br/>indexes · partitions · EXPLAIN"]
+
+    Q --> A --> D
+    Q --> O --> D
+    D --> V --> B
+    X -.->|tunes| D
+    B --> P1
+    B --> P2
+    B --> P3
+```
+
 Still produced outside the repo: the `.pbix`, screenshots, Phase 3 PDFs and PPT.
 See `reference.md` for the full Phase 1 intent → Phase 2 delivery → Phase 3 handover mapping.
 
