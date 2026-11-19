@@ -117,7 +117,9 @@ DWBI-Project/
 │   ├── 03_reporting_views.sql
 │   ├── 04_factor_analysis_views.sql
 │   ├── 05_indexing_queries.sql
-│   └── *.md                       # insights, indexing report, dashboard spec, outline
+│   ├── *.md                       # insights, indexing report, dashboard spec, outline
+│   ├── Reports/                   # generated PDFs (Business Insights, Delay Factors, Indexing, Passenger Impact)
+│   └── Presentation/              # final PPTX + presentation prep PDF
 ├── Planning/                      # gap checklists, plans, lab handouts
 └── Sample SQLS/                   # teammate-owned lab reference; untracked, do not edit
 ```
@@ -979,22 +981,24 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA project_reporting
 
 ## 14. Deliverables: in the repo vs still to generate
 
-The Phase 3 handout lists 8 deliverables. The SQL and Markdown sources are in the repo; the binary artefacts are produced outside it.
+The Phase 3 handout lists 8 deliverables. The SQL and Markdown sources, the generated PDFs and the final PPTX are in the repo; only the `.pbix` and dashboard screenshots remain outside it.
 
 | # | Deliverable | Format | Status | Source / how to produce |
 |---:|---|---|---|---|
 | 1 | Analytical SQL Queries | SQL | **In repo** | `Phase3/01_analytical_queries.sql` |
 | 2 | OLAP Queries | SQL | **In repo** | `Phase3/02_olap_queries.sql` |
 | 3 | Reporting Views | SQL | **In repo** | `Phase3/03_reporting_views.sql`, `04_factor_analysis_views.sql` |
-| 4 | Indexing Report | PDF | **Markdown source in repo** | Generate from `Phase3/Indexing_Performance_Report.md`; evidence from `Phase3/05_indexing_queries.sql` |
+| 4 | Indexing Report | PDF | **PDF in repo** | `Phase3/Reports/Indexing_Performance_Report.pdf`; source `Phase3/Indexing_Performance_Report.md` |
 | 5 | Power BI Dashboard | PBIX | **Not in repo** | Build from `Phase3/Dashboard_Specification.md` (3 pages, DAX, views) |
 | 6 | Dashboard Screenshots | PDF | **Not in repo** | Export `page1_executive.png`, `page2_detailed.png`, `page3_decision.png`; combine into one PDF |
-| 7 | Business Insights Report | PDF | **Markdown source in repo** | Generate from `Phase3/Business_Insights_Report.md`; evidence from the two insight files |
-| 8 | Final Presentation | PPT | **Not in repo** | Build from `Phase3/Final_Presentation_Outline.md` (12 slides) |
+| 7 | Business Insights Report | PDF | **PDF in repo** | `Phase3/Reports/Business_Insights_Report.pdf`; source `Phase3/Business_Insights_Report.md` |
+| 8 | Final Presentation | PPT | **In repo** | `Phase3/Presentation/Aviation_Reliability_and_Performance_Final_Presentation.pptx`; outline `Phase3/Final_Presentation_Outline.md` |
 
 Additional artefacts already in the repo:
 
 - `Phase2/Data_Cleaning_Report.pdf` and `Phase2/Data_Quality_Report.pdf`.
+- `Phase3/Reports/Delay_Factor_Insights.pdf` and `Phase3/Reports/Passenger_Impact_Insights.pdf` — evidence PDFs for the insight reports.
+- `Phase3/Presentation/Presentation_Prep_Guide.pdf` — speaker-prep companion to the deck.
 - `Phase3/Delay_Factor_Insights.md` — factor analysis evidence.
 - `Phase3/Passenger_Impact_Insights.md` — passenger/consequence evidence.
 - `Phase3/Dashboard_Specification.md` — dashboard build spec.
